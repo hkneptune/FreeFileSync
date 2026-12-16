@@ -48,15 +48,15 @@ std::set<Zstring, LessNativePath> waitForMissingDirs(const std::vector<Zstring>&
             //start all folder checks asynchronously (non-existent network path may block)
             if (!folderInfos.contains(folderPath))
                 folderInfos[folderPath] = { phrase, runAsync([folderPath]
-                {
-                    try
+                                                             {
+                                                                 try
                     {
                         getItemType(folderPath); //throw FileError
                         return true;
                     }
-                    catch (FileError&) { return false; }
-                })
-            };
+                                                                     catch (FileError&) { return false; }
+                                                                     })
+                                                  };
         }
 
         std::set<Zstring, LessNativePath> availablePaths;

@@ -89,16 +89,16 @@ public:
 
             if (const std::shared_ptr<PathAccessLocker> pal = getGlobalInstance())
                 pal->protPathLocks_.access([&](std::map<NativePath, std::weak_ptr<BlockInfo>>& pathLocks)
-            {
-                //clean up obsolete entries
-                std::erase_if(pathLocks, [](const auto& v) { return v.second.expired(); });
+                {
+                    //clean up obsolete entries
+                    std::erase_if(pathLocks, [](const auto& v) { return v.second.expired(); });
 
-                //get or create:
-                std::weak_ptr<BlockInfo>& weakPtr = pathLocks[nativePath];
-                blockInfo_ = weakPtr.lock();
-                if (!blockInfo_)
-                    weakPtr = blockInfo_ = std::make_shared<BlockInfo>();
-            });
+                    //get or create:
+                    std::weak_ptr<BlockInfo>& weakPtr = pathLocks[nativePath];
+                    blockInfo_ = weakPtr.lock();
+                    if (!blockInfo_)
+                        weakPtr = blockInfo_ = std::make_shared<BlockInfo>();
+                });
             else
                 throw SysError(L"PathAccessLocker::Lock() function call not allowed during init/shutdown.");
 

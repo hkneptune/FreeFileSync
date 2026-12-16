@@ -103,7 +103,7 @@ wxColor getColorAuiPanelCaptionBackGradient() { return wxSystemSettings::GetAppe
 
 wxColor getColorFlashStatusInfo()
 {
-    return enhanceContrast({31, 57, 226} /*blue*/, wxWindow::GetClassDefaultAttributes(wxWindowVariant::wxWINDOW_VARIANT_NORMAL).colBg,
+    return enhanceContrast({31, 57, 226} /*blue*/, wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOW),
                            5 /*contrastRatioMin*/); //W3C recommends >= 4.5
 }
 
@@ -209,9 +209,9 @@ public:
         {
             folderSelectorLeft_ .getPath(),
             folderSelectorRight_.getPath(),
-                                this->getCompConfig(),
-                                this->getSyncConfig(),
-                                this->getFilterConfig()
+            this->getCompConfig(),
+            this->getSyncConfig(),
+            this->getFilterConfig()
         };
     }
 
@@ -497,15 +497,15 @@ void MainDialog::create(const GlobalConfig& globalCfg, const Zstring& globalCfgF
 
     for (const Zstring& filePath : cfgFilePaths)
         firstUnavailableFile.addJob([filePath] -> std::optional<std::false_type>
-    {
-        try
         {
-            assert(!filePath.empty());
-            getItemType(filePath); //throw FileError
-            return {};
-        }
-        catch (FileError&) { return std::false_type(); }
-    });
+            try
+            {
+                assert(!filePath.empty());
+                getItemType(filePath); //throw FileError
+                return {};
+            }
+            catch (FileError&) { return std::false_type(); }
+        });
 
     //potentially slow network access: give all checks 500ms to finish
     const bool allFilesAvailable = firstUnavailableFile.timedWait(LAST_USED_CFG_EXISTENCE_CHECK_TIME_MAX) && //false: time elapsed
@@ -633,15 +633,15 @@ void MainDialog::create(const FfsGuiConfig& guiCfg, const std::vector<Zstring>& 
             AsyncFirstResult<std::false_type> firstMissingDir;
             for (const AbstractPath& folderPath : folderPathsToCheck)
                 firstMissingDir.addJob([folderPath] -> std::optional<std::false_type>
-            {
-                try
                 {
-                    if (AFS::getItemType(folderPath) != AFS::ItemType::file) //throw FileError
-                        return {};
-                }
-                catch (FileError&) {}
-                return std::false_type();
-            });
+                    try
+                    {
+                        if (AFS::getItemType(folderPath) != AFS::ItemType::file) //throw FileError
+                            return {};
+                    }
+                    catch (FileError&) {}
+                    return std::false_type();
+                });
 
             const bool startComparisonNow = !firstMissingDir.timedWait(std::chrono::milliseconds(500)) || //= no result yet => start comparison anyway!
                                             !firstMissingDir.get(); //= all directories exist
@@ -667,9 +667,9 @@ MainDialog::MainDialog(const FfsGuiConfig& guiCfg, const std::vector<Zstring>& c
     try { return extractWxImage(fff::getTrashIcon(dipToScreen(getMenuIconDipSize()))); /*throw SysError*/ }
     catch ([[maybe_unused]] const SysError& e) { assert(false); return loadImage("delete_recycler", dipToScreen(getMenuIconDipSize())); }
 }
-()),
+                   ()),
 
-imgFileManagerSmall_([]
+    imgFileManagerSmall_([]
 {
     try { return extractWxImage(fff::getFileManagerIcon(dipToScreen(getMenuIconDipSize()))); /*throw SysError*/ }
     catch ([[maybe_unused]] const SysError& e) { assert(false); return loadImage("file_manager", dipToScreen(getMenuIconDipSize())); }
@@ -686,7 +686,7 @@ imgFileManagerSmall_([]
     setRelativeFontSize(*m_buttonSync,    1.4);
     setRelativeFontSize(*m_buttonCancel,  1.4);
 
-    SetIcon(getFfsIcon()); //set application icon
+    SetIcons(getFfsIcon()); //set application icon
 
     auto generateSaveAsImage = [](const char* layoverName)
     {
@@ -1406,35 +1406,35 @@ std::vector<FileSystemObject*> expandSelectionForPartialSync(const std::vector<F
 
     for (FileSystemObject* fsObj : selection)
         visitFSObjectRecursively(*fsObj, [&](FolderPair& folder) { output.push_back(&folder); },
-    [&](FilePair& file)
-    {
-        output.push_back(&file);
-        switch (file.getSyncOperation()) //evaluate comparison result and sync direction
+                                 [&](FilePair& file)
         {
-            case SO_MOVE_LEFT_FROM:
-            case SO_MOVE_LEFT_TO:
-            case SO_MOVE_RIGHT_FROM:
-            case SO_MOVE_RIGHT_TO:
-                if (FilePair* refFile = file.getMovePair())
-                    output.push_back(refFile);
-                else assert(false);
-                break;
+            output.push_back(&file);
+            switch (file.getSyncOperation()) //evaluate comparison result and sync direction
+            {
+                case SO_MOVE_LEFT_FROM:
+                case SO_MOVE_LEFT_TO:
+                case SO_MOVE_RIGHT_FROM:
+                case SO_MOVE_RIGHT_TO:
+                    if (FilePair* refFile = file.getMovePair())
+                        output.push_back(refFile);
+                    else assert(false);
+                    break;
 
-            case SO_CREATE_LEFT:
-            case SO_CREATE_RIGHT:
-            case SO_DELETE_LEFT:
-            case SO_DELETE_RIGHT:
-            case SO_OVERWRITE_LEFT:
-            case SO_OVERWRITE_RIGHT:
-            case SO_RENAME_LEFT:
-            case SO_RENAME_RIGHT:
-            case SO_UNRESOLVED_CONFLICT:
-            case SO_DO_NOTHING:
-            case SO_EQUAL:
-                break;
-        }
-    },
-    [&](SymlinkPair& symlink) { output.push_back(&symlink); });
+                case SO_CREATE_LEFT:
+                case SO_CREATE_RIGHT:
+                case SO_DELETE_LEFT:
+                case SO_DELETE_RIGHT:
+                case SO_OVERWRITE_LEFT:
+                case SO_OVERWRITE_RIGHT:
+                case SO_RENAME_LEFT:
+                case SO_RENAME_RIGHT:
+                case SO_UNRESOLVED_CONFLICT:
+                case SO_DO_NOTHING:
+                case SO_EQUAL:
+                    break;
+            }
+        },
+                                 [&](SymlinkPair& symlink) { output.push_back(&symlink); });
 
     removeDuplicates(output);
     return output;
@@ -1812,11 +1812,11 @@ void extractFileDescriptor(const FileSystemObject& fsObj, Function onDescriptor)
 {
     if (!fsObj.isEmpty<side>())
         visitFSObject(fsObj, [](const FolderPair& folder) {},
-    [&](const FilePair& file)
-    {
-        onDescriptor(FileDescriptor{file.getAbstractPath<side>(), file.getAttributes<side>()});
-    },
-    [](const SymlinkPair& symlink) {});
+                      [&](const FilePair& file)
+        {
+            onDescriptor(FileDescriptor{file.getAbstractPath<side>(), file.getAttributes<side>()});
+        },
+                      [](const SymlinkPair& symlink) {});
 }
 
 
@@ -1826,11 +1826,11 @@ void collectNonNativeFiles(const std::vector<FileSystemObject*>& selectedRows, c
 {
     for (const FileSystemObject* fsObj : selectedRows)
         extractFileDescriptor<side>(*fsObj, [&](const FileDescriptor& descr)
-    {
-        if (getNativeItemPath(descr.path).empty() &&
-            tempFileBuf.getTempPath(descr).empty()) //TempFileBuffer::createTempFiles() contract!
-            workLoad.insert(descr);
-    });
+        {
+            if (getNativeItemPath(descr.path).empty() &&
+                tempFileBuf.getTempPath(descr).empty()) //TempFileBuffer::createTempFiles() contract!
+                workLoad.insert(descr);
+        });
 }
 
 
@@ -2734,8 +2734,8 @@ void MainDialog::onTreeGridContext(GridContextMenuEvent& event)
                  loadImage("start_sync_selection", dipToScreen(getMenuIconDipSize())), selectionContainsItemsToSync);
     //----------------------------------------------------------------------------------------------------
     const ptrdiff_t itemsSelected =
-    std::count_if(selection.begin(), selection.end(), [](const FileSystemObject* fsObj) { return !fsObj->isEmpty<SelectSide::left >(); }) +
-    std::count_if(selection.begin(), selection.end(), [](const FileSystemObject* fsObj) { return !fsObj->isEmpty<SelectSide::right>(); });
+        std::count_if(selection.begin(), selection.end(), [](const FileSystemObject* fsObj) { return !fsObj->isEmpty<SelectSide::left >(); }) +
+        std::count_if(selection.begin(), selection.end(), [](const FileSystemObject* fsObj) { return !fsObj->isEmpty<SelectSide::right>(); });
 
     //menu.addSeparator();
     //menu.addItem(_("&Copy to...") + L"\tCtrl+T", [&] { copyToAlternateFolder(selection, selection); }, wxNullImage, itemsSelected > 0);
@@ -2832,9 +2832,9 @@ void MainDialog::onGridContextRim(const std::vector<FileSystemObject*>& selectio
             if (const Zstring extension = getFileExtension(relPath);
                 !extension.empty())
                 submenu.addItem(L"*." + utfTo<wxString>(extension), [this, extension, include]
-            {
-                addFilterPhrase(Zstr("*.") + extension, include, false /*requireNewLine*/);
-            });
+                {
+                    addFilterPhrase(Zstr("*.") + extension, include, false /*requireNewLine*/);
+                });
 
             //by file name
             Zstring filterPhraseName = Zstring(Zstr("*")) + FILE_NAME_SEPARATOR + getItemName(relPath);
@@ -2904,8 +2904,8 @@ void MainDialog::onGridContextRim(const std::vector<FileSystemObject*>& selectio
     }
     //----------------------------------------------------------------------------------------------------
     const ptrdiff_t itemsSelected =
-    std::count_if(selectionL.begin(), selectionL.end(), [](const FileSystemObject* fsObj) { return !fsObj->isEmpty<SelectSide::left >(); }) +
-    std::count_if(selectionR.begin(), selectionR.end(), [](const FileSystemObject* fsObj) { return !fsObj->isEmpty<SelectSide::right>(); });
+        std::count_if(selectionL.begin(), selectionL.end(), [](const FileSystemObject* fsObj) { return !fsObj->isEmpty<SelectSide::left >(); }) +
+        std::count_if(selectionR.begin(), selectionR.end(), [](const FileSystemObject* fsObj) { return !fsObj->isEmpty<SelectSide::right>(); });
 
     menu.addSeparator();
     menu.addItem(_("&Copy to...") + L"\tCtrl+T", [&] { copyToAlternateFolder(selectionL, selectionR); }, wxNullImage, itemsSelected > 0);
@@ -3251,14 +3251,14 @@ void MainDialog::cfgHistoryRemoveObsolete(const std::vector<Zstring>& filePaths)
 
         for (const Zstring& filePath : filePaths)
             keepFile.push_back(runAsync([=]
-        {
-            try
             {
-                getItemType(filePath); //throw FileError
-                return true;
-            }
-            catch (FileError&) { return false; } //not-existing/access error? e.g. not accessible network share or USB stick => remove cfg
-        }));
+                try
+                {
+                    getItemType(filePath); //throw FileError
+                    return true;
+                }
+                catch (FileError&) { return false; } //not-existing/access error? e.g. not accessible network share or USB stick => remove cfg
+            }));
 
         //potentially slow network access => limit maximum wait time!
         waitForAllTimed(keepFile.begin(), keepFile.end(), std::chrono::seconds(2));
@@ -3658,7 +3658,7 @@ void MainDialog::onCfgGridSelection(GridSelectEvent& event)
     const bool skipSelection = [&] //what about multi-selection? a second selection probably *should* clear results
     {
         return filePaths.size() == 1 && activeConfigFiles_.size() == 1 &&
-                        filePaths[0] == activeConfigFiles_[0];
+               filePaths[0] == activeConfigFiles_[0];
     }();
 
     if (!skipSelection)
@@ -3691,6 +3691,10 @@ void MainDialog::onConfigNew(wxCommandEvent& event)
 
 bool MainDialog::loadConfiguration(const std::vector<Zstring>& filePaths, bool ignoreBrokenConfig) //"false": error/cancel
 {
+    if (!saveOldConfig()) //=> error/cancel
+        return false;
+    //save *before* loading new config: might be the *same* if we're renaming config!)
+
     FfsGuiConfig newGuiCfg = getDefaultGuiConfig(globalCfg_.defaultFilter);
     std::wstring warningMsg;
 
@@ -3707,9 +3711,6 @@ bool MainDialog::loadConfiguration(const std::vector<Zstring>& filePaths, bool i
                 return false;
         }
 
-    if (!saveOldConfig()) //=> error/cancel
-        return false;
-
     setConfig(newGuiCfg, filePaths);
 
     if (!warningMsg.empty())
@@ -3718,7 +3719,7 @@ bool MainDialog::loadConfiguration(const std::vector<Zstring>& filePaths, bool i
         setLastUsedConfig(FfsGuiConfig(), filePaths); //simulate changed config due to parsing errors
     }
 
-    //flashStatusInfo("Configuration loaded"); -> irrelevant!?
+    //flashStatusInfo("Configuration loaded"); -> redundant!?
     return true;
 }
 
@@ -3838,7 +3839,15 @@ void MainDialog::renameSelectedCfgHistoryItem()
         {
             wxTextEntryDialog cfgRenameDlg(this, _("New name:"), _("Rename Configuration"), cfgNameTmp);
 
-            wxTextValidator inputValidator(wxFILTER_EXCLUDE_CHAR_LIST);
+            //disable OK button, until user changes input:
+            cfgRenameDlg.Bind(wxEVT_TEXT, [ok = cfgRenameDlg.FindWindow(wxID_OK), oldName = utfTo<wxString>(cfgNameOld)](wxCommandEvent& event)
+            {
+                const wxString newName = trimCpy(event.GetString());
+                ok->Enable(!newName.empty() && newName  != oldName);
+                event.Skip();
+            });
+
+            wxTextValidator inputValidator(wxFILTER_EXCLUDE_CHAR_LIST); //wxFILTER_EMPTY is wxCrap: modal error dlg + no whitespace trim
             inputValidator.SetCharExcludes(L"/\\"); //let's not silently forbid "fileNameForbiddenChars", but let it fail explicitly!
             cfgRenameDlg.SetTextValidator(inputValidator);
 
@@ -3847,15 +3856,14 @@ void MainDialog::renameSelectedCfgHistoryItem()
             cfgNameTmp = cfgRenameDlg.GetValue();
 
             const Zstring cfgNameNew = utfTo<Zstring>(trimCpy(cfgNameTmp));
-            if (cfgNameNew == cfgNameOld)
+
+            assert(!cfgNameNew.empty() && cfgNameNew  != cfgNameOld);
+            if (cfgNameNew.empty() || cfgNameNew == cfgNameOld)
                 return;
 
             const Zstring cfgPathNew = folderPathPf + cfgNameNew + cfgDotExt;
             try
             {
-                if (cfgNameNew.empty()) //better error message + check than wxFILTER_EMPTY, e.g. trimCpy()!
-                    throw FileError(_("Configuration name must not be empty."));
-
                 moveAndRenameItem(cfgPathOld, cfgPathNew, false /*replaceExisting*/); //throw FileError, (ErrorMoveUnsupported), ErrorTargetExisting
             }
             catch (const FileError& e)
@@ -3941,7 +3949,7 @@ void MainDialog::onCfgGridContext(GridContextMenuEvent& event)
                                         wxsizeToScreen(colSize.y)},
                                        col.Ok() ? col : wxSystemSettings::GetColour(wxSYS_COLOUR_WINDOW),
         {0xdd, 0xdd, 0xdd} /*light grey*/, dipToScreen(1)),
-        !selectedRows.empty());
+                        !selectedRows.empty());
     };
     const auto defaultColors = [] -> std::vector<std::pair<wxColor, wxString>>
     {
@@ -5158,7 +5166,8 @@ void MainDialog::startSyncForSelecction(const std::vector<FileSystemObject*>& se
         filegrid::refresh(*m_gridMainL, *m_gridMainC, *m_gridMainR);
         m_gridOverview->Refresh();
 
-        ZEN_ON_SCOPE_EXIT(
+        ZEN_ON_SCOPE_EXIT
+        (
             setActiveStatus(true, folderCmp_);
 
             //inactive items are expected to still exist after sync! => no need for FileSystemObject::ObjectId
@@ -5560,15 +5569,15 @@ void MainDialog::updateGridViewData()
     if (m_bpButtonViewType->isActive())
     {
         const FileView::ActionViewStats viewStats = filegrid::getDataView(*m_gridMainC).applyActionFilter(m_bpButtonShowExcluded->isActive(),
-                                                    m_bpButtonShowCreateLeft ->isActive(),
-                                                    m_bpButtonShowCreateRight->isActive(),
-                                                    m_bpButtonShowDeleteLeft ->isActive(),
-                                                    m_bpButtonShowDeleteRight->isActive(),
-                                                    m_bpButtonShowUpdateLeft ->isActive(),
-                                                    m_bpButtonShowUpdateRight->isActive(),
-                                                    m_bpButtonShowDoNothing  ->isActive(),
-                                                    m_bpButtonShowEqual      ->isActive(),
-                                                    m_bpButtonShowConflict   ->isActive());
+            m_bpButtonShowCreateLeft ->isActive(),
+            m_bpButtonShowCreateRight->isActive(),
+            m_bpButtonShowDeleteLeft ->isActive(),
+            m_bpButtonShowDeleteRight->isActive(),
+            m_bpButtonShowUpdateLeft ->isActive(),
+            m_bpButtonShowUpdateRight->isActive(),
+            m_bpButtonShowDoNothing  ->isActive(),
+            m_bpButtonShowEqual      ->isActive(),
+            m_bpButtonShowConflict   ->isActive());
         fileStatsLeft  = viewStats.fileStatsLeft;
         fileStatsRight = viewStats.fileStatsRight;
 
@@ -5594,13 +5603,13 @@ void MainDialog::updateGridViewData()
     else
     {
         const FileView::DifferenceViewStats viewStats = filegrid::getDataView(*m_gridMainC).applyDifferenceFilter(m_bpButtonShowExcluded->isActive(),
-                                                        m_bpButtonShowLeftOnly  ->isActive(),
-                                                        m_bpButtonShowRightOnly ->isActive(),
-                                                        m_bpButtonShowLeftNewer ->isActive(),
-                                                        m_bpButtonShowRightNewer->isActive(),
-                                                        m_bpButtonShowDifferent ->isActive(),
-                                                        m_bpButtonShowEqual     ->isActive(),
-                                                        m_bpButtonShowConflict  ->isActive());
+            m_bpButtonShowLeftOnly  ->isActive(),
+            m_bpButtonShowRightOnly ->isActive(),
+            m_bpButtonShowLeftNewer ->isActive(),
+            m_bpButtonShowRightNewer->isActive(),
+            m_bpButtonShowDifferent ->isActive(),
+            m_bpButtonShowEqual     ->isActive(),
+            m_bpButtonShowConflict  ->isActive());
         fileStatsLeft  = viewStats.fileStatsLeft;
         fileStatsRight = viewStats.fileStatsRight;
 
@@ -6233,7 +6242,7 @@ void MainDialog::onMenuOptions(wxCommandEvent& event)
             }
         try
         {
-            changeColorTheme(globalCfg_.appColorTheme); //throw ErrorRestartRequired, FileError
+            changeColorTheme(globalCfg_.appColorTheme); //throw FileError, ErrorRestartRequired
             //should work on macOS/Linux, but not on Windows (until wxWidgets fixes their s...)
 
             //show new dialog, then delete old one
@@ -6379,7 +6388,7 @@ void MainDialog::onMenuExportFileList(wxCommandEvent& event)
             tmpFile.finalize(); //throw FileError
             //take over ownership:
             ZEN_ON_SCOPE_FAIL( try { removeFilePlain(tmpFilePath); }
-            catch (const FileError& e) { logExtraError(e.toString()); });
+                                   catch (const FileError& e) { logExtraError(e.toString()); });
 
             //operation finished: move temp file transactionally
             moveAndRenameItem(tmpFilePath, csvFilePath, true /*replaceExisting*/); //throw FileError, (ErrorMoveUnsupported), (ErrorTargetExisting)
@@ -6429,7 +6438,7 @@ void MainDialog::onStartupUpdateCheck(wxIdleEvent& event)
 
         guiQueue_.processAsync([resultPrep = automaticUpdateCheckPrepare(*this) /*prepare on main thread*/]
         { return automaticUpdateCheckRunAsync(resultPrep.ref()); }, //run on worker thread: (long-running part of the check)
-        [this, showNewVersionReminder] (SharedRef<const UpdateCheckResult>&& resultAsync)
+                               [this, showNewVersionReminder] (SharedRef<const UpdateCheckResult>&& resultAsync)
         {
             const time_t lastUpdateCheckOld = globalCfg_.lastUpdateCheck;
 

@@ -13,7 +13,7 @@
     https://en.cppreference.com/w/User:D41D8CD98F/feature_testing_macros
     https://isocpp.org/std/standing-documents/sd-6-sg10-feature-test-recommendations
 
-    MSVC https://docs.microsoft.com/en-us/cpp/overview/visual-cpp-language-conformance
+    MSVC https://learn.microsoft.com/en-us/cpp/overview/visual-cpp-language-conformance
 
     GCC       https://gcc.gnu.org/projects/cxx-status.html
     libstdc++ https://gcc.gnu.org/onlinedocs/libstdc++/manual/status.html

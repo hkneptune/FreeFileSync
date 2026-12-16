@@ -5,6 +5,7 @@
 // *****************************************************************************
 #pragma once
 
+#include <mutex>
 #include <thread>
 #include "ring_buffer.h"
 #include "string_tools.h"

@@ -118,13 +118,13 @@ AFS::FileCopyResult AFS::copyFileAsStream(const AfsPath& sourcePath, const Strea
     {
         return streamIn->tryRead(buffer, bytesToRead, notifyIoDiv); //throw FileError, ErrorFileLocked, X
     },
-    streamIn->getBlockSize() /*throw FileError*/,
+                                                     streamIn->getBlockSize() /*throw FileError*/,
 
-    [&](const void* buffer, size_t bytesToWrite)
+                                                     [&](const void* buffer, size_t bytesToWrite)
     {
         return streamOut->tryWrite(buffer, bytesToWrite, notifyIoDiv); //throw FileError, X
     },
-    streamOut->getBlockSize() /*throw FileError*/); //throw FileError, ErrorFileLocked, X
+                                                     streamOut->getBlockSize() /*throw FileError*/); //throw FileError, ErrorFileLocked, X
 
     //check incomplete input *before* failing with (slightly) misleading error message in OutputStream::finalize()
     if (streamSize != sourceAttrNew.fileSize)
@@ -135,7 +135,7 @@ AFS::FileCopyResult AFS::copyFileAsStream(const AfsPath& sourcePath, const Strea
     const FinalizeResult finResult = streamOut->finalize(notifyIoDiv); //throw FileError, X
 
     ZEN_ON_SCOPE_FAIL(try { removeFilePlain(targetPath); }
-    catch (const FileError& e) { logExtraError(e.toString()); }); //after finalize(): not guarded by ~AFS::OutputStream() anymore!
+                          catch (const FileError& e) { logExtraError(e.toString()); }); //after finalize(): not guarded by ~AFS::OutputStream() anymore!
     //--------------------------------------------------------------------------------------------------------
 
     //catch file I/O notification bugs => should never happen in *cross-device* context... OTOH BackupRead/BackupWrite may notify less data when copying sparse files
@@ -210,7 +210,7 @@ AFS::FileCopyResult AFS::copyFileTransactional(const AbstractPath& sourcePath, c
 
         //transactional behavior: ensure cleanup; not needed before copyFilePlain() which is already transactional
         ZEN_ON_SCOPE_FAIL( try { removeFilePlain(targetPathTmp); }
-        catch (const FileError& e) { logExtraError(e.toString()); });
+                               catch (const FileError& e) { logExtraError(e.toString()); });
 
         //have target file deleted (after read access on source and target has been confirmed) => allow for almost transactional overwrite
         if (onDeleteTargetFile)
@@ -321,9 +321,9 @@ void AFS::removeFolderIfExistsRecursion(const AfsPath& folderPath, //throw FileE
             try
             {
                 traverseFolder(folderPath2, //throw FileError
-                [&](const    FileInfo& fi) {    fileNames.push_back(fi.itemName); },
-                [&](const  FolderInfo& fi) {  folderNames.push_back(fi.itemName); },
-                [&](const SymlinkInfo& si) { symlinkNames.push_back(si.itemName); });
+                               [&](const    FileInfo& fi) {    fileNames.push_back(fi.itemName); },
+                               [&](const  FolderInfo& fi) {  folderNames.push_back(fi.itemName); },
+                               [&](const SymlinkInfo& si) { symlinkNames.push_back(si.itemName); });
             }
             catch (const FileError& e) //add context
             {

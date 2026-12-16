@@ -233,7 +233,7 @@ std::pair<int /*exit code*/, std::string> processExecuteImpl(const Zstring& file
     {
         return streamIn.tryRead(buffer, bytesToRead); //throw FileError; may return short, only 0 means EOF! =>  CONTRACT: bytesToRead > 0!
     },
-    streamIn.getBlockSize()); //throw FileError
+                                                     streamIn.getBlockSize()); //throw FileError
 
     if (!WIFEXITED(statusCode)) //signalled, crashed?
         throw SysError(formatSystemError("waitpid", WIFSIGNALED(statusCode) ?

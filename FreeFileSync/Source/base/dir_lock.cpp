@@ -444,7 +444,7 @@ bool tryLock(const Zstring& lockFilePath) //throw FileError
     {
         return fileOut.tryWrite(buffer, bytesToWrite); //throw FileError; may return short! CONTRACT: bytesToWrite > 0
     },
-    fileOut.getBlockSize());
+                   fileOut.getBlockSize());
 
     fileOut.close(); //throw FileError
     return true;

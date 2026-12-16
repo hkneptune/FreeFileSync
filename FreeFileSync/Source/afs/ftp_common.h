@@ -86,10 +86,10 @@ std::optional<std::pair<Zstring, int /*optional: port*/>> parseIpv6Address(Zstri
 
     if (!contains(str, Zstr(':')) ||
         !std::all_of(str.begin(), str.end(), [](Zchar c)
-{
-    return isHexDigit(c) || c == Zstr(':');
+    {
+        return isHexDigit(c) || c == Zstr(':');
     }))
-    return std::nullopt;
+        return std::nullopt;
 
     return std::make_pair(Zstring(str), port);
 }

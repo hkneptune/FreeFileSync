@@ -201,7 +201,7 @@ ImageBuffer::ImageBuffer(const Zstring& zipPath) //throw FileError
             }, nullptr, nullptr); //throw FileError
             return;
         }
-    //--------------------------------------------------------------------
+        //--------------------------------------------------------------------
 
         wxLogCollector zipLog; //wxWidgets shows modal error dialog by default => "no, wxWidgets, NO!"
 
@@ -215,8 +215,8 @@ ImageBuffer::ImageBuffer(const Zstring& zipPath) //throw FileError
                 zipStream.ReadAll(stream.data(), stream.size()))
             {
                 if (entry->GetCrc() != getCrc32(stream)) //wxZip does NOT check CRC32!
-                    throw FileError(replaceCpy(_("Cannot read file %x."), L"%x", fmtPath(zipPath)), 
-                        _("File content is corrupted.") + L" [" + utfTo<std::wstring>(entry->GetName()) + L']');
+                    throw FileError(replaceCpy(_("Cannot read file %x."), L"%x", fmtPath(zipPath)),
+                                    _("File content is corrupted.") + L" [" + utfTo<std::wstring>(entry->GetName()) + L']');
 
                 streams.emplace_back(utfTo<Zstring>(entry->GetName()), std::move(stream));
             }

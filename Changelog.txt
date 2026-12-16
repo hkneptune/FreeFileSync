@@ -1,5 +1,17 @@
+FreeFileSync 14.14 [2026-12-15]
+-------------------------------
+Detect accidental use of Windows compatibility mode
+Support installation using Ghostty and Velocitty terminals (Linux)
+Support key exchange with older SSH servers
+Improved I/O buffer size calculation (Linux)
+Fixed application icon quality (Windows)
+Double file copy buffer based on st_blksize (Linux)
+Fixed config reverting to previous state after rename
+
+
 FreeFileSync 14.13 [2026-10-16]
 -------------------------------
+End support for OS X 10.11 El Capitan
 Reduced window flickering during resize (Windows 10)
 Prevent process termination on broken pipe errors (Linux/macOS)
 Work around SMB driver dropping modification time (macOS)

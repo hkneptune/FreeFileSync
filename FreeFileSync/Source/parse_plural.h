@@ -461,7 +461,7 @@ PluralFormInfo::PluralFormInfo(const std::string& definition, int pluralCount) /
 
     //ensure each form is used at least once:
     if (!std::all_of(forms_.begin(), forms_.end(), [](const FormInfo& fi) { return fi.count >= 1; }))
-    throw InvalidPluralForm();
+        throw InvalidPluralForm();
 }
 
 

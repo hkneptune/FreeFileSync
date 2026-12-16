@@ -632,9 +632,9 @@ template <class Function1, class Function2, class Function3> inline
 void visitFSObject(FileSystemObject& fsObj, Function1 onFolder, Function2 onFile, Function3 onSymlink)
 {
     visitFSObject(static_cast<const FileSystemObject&>(fsObj),
-    [onFolder ](const FolderPair&   folder) { onFolder (const_cast<FolderPair& >(folder));  },  //
-    [onFile   ](const FilePair&       file) { onFile   (const_cast<FilePair&   >(file   )); },  //physical object is not const anyway
-    [onSymlink](const SymlinkPair& symlink) { onSymlink(const_cast<SymlinkPair&>(symlink)); }); //
+                  [onFolder ](const FolderPair&   folder) { onFolder (const_cast<FolderPair& >(folder));  },  //
+                  [onFile   ](const FilePair&       file) { onFile   (const_cast<FilePair&   >(file   )); },  //physical object is not const anyway
+                  [onSymlink](const SymlinkPair& symlink) { onSymlink(const_cast<SymlinkPair&>(symlink)); }); //
 }
 
 //------------------------------------------------------------------
@@ -893,7 +893,7 @@ void ContainerObject::updateRelPathsRecursion(const FileSystemObject& fsAlias)
 
     if (fsAlias.isEmpty<otherSide>()) //=> 1. other side's relPath also needs updating! 2. both sides have same name
         selectParam<otherSide>(relPathL_, relPathR_) = appendPath(selectParam<otherSide>(fsAlias.parent().relPathL_,
-                                                                  fsAlias.parent().relPathR_), fsAlias.getItemName<otherSide>());
+            fsAlias.parent().relPathR_), fsAlias.getItemName<otherSide>());
     else //assume relPath on other side is up to date!
         assert(selectParam<otherSide>(relPathL_, relPathR_) == appendPath(fsAlias.parent().getRelativePath<otherSide>(), fsAlias.getItemName<otherSide>()));
 

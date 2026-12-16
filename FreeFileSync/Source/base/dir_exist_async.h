@@ -68,10 +68,10 @@ FolderStatus getFolderStatusParallel(const std::set<AbstractPath>& folderPaths,
                 std::future<Zstring> futPassword;
                 if (auto protPromptsPending2 = promptsPendingWeak.lock()) //[!] not owned by worker thread!
                     protPromptsPending2->access([&](RingBuffer<AsyncPrompt>& promptsPending)
-                {
-                    promptsPending.push_back(AsyncPrompt{msg, lastErrorMsg, {}});
-                    futPassword = promptsPending.back().promPassword.get_future();
-                });
+                    {
+                        promptsPending.push_back(AsyncPrompt{msg, lastErrorMsg, {}});
+                        futPassword = promptsPending.back().promPassword.get_future();
+                    });
                 return futPassword.get(); //throw std::future_error -> if std::promise<Zstring> destroyed before password was set
             };
 
@@ -126,16 +126,16 @@ FolderStatus getFolderStatusParallel(const std::set<AbstractPath>& folderPaths,
             //=> polling delay doesn't matter because user interaction is required
             if (protPromptsPending)
                 protPromptsPending->access([&](RingBuffer<AsyncPrompt>& promptsPending)
-            {
-                //call back while holding Protected<> lock!? device authentication threads blocking doesn't matter because prompts are serialized to GUI anyway
-                if (!promptsPending.empty())
                 {
-                    assert(requestPassword); //... in this context
-                    const Zstring password = requestPassword(promptsPending.front().msg, promptsPending.front().lastErrorMsg); //throw X
-                    promptsPending.front().promPassword.set_value(password);
-                    promptsPending.pop_front();
-                }
-            });
+                    //call back while holding Protected<> lock!? device authentication threads blocking doesn't matter because prompts are serialized to GUI anyway
+                    if (!promptsPending.empty())
+                    {
+                        assert(requestPassword); //... in this context
+                        const Zstring password = requestPassword(promptsPending.front().msg, promptsPending.front().lastErrorMsg); //throw X
+                        promptsPending.front().promPassword.set_value(password);
+                        promptsPending.pop_front();
+                    }
+                });
         }
 
         try

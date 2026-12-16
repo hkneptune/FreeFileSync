@@ -19,6 +19,7 @@
 #include <algorithm>
 #include <cassert>
 #include <cmath> //std::sqrt
+#include <mutex> //std::call_once
 #include <vector>
 #include "xbrz_tools.h"
 
@@ -82,11 +83,7 @@ uint32_t gradientARGB(uint32_t pixFront, uint32_t pixBack)
 //
 
 
-#if  def __GNUC__
     #define FORCE_INLINE __attribute__((always_inline)) inline
-#else
-    #define FORCE_INLINE inline
-#endif
 
 
 enum RotationDegree //clock-wise
@@ -159,21 +156,19 @@ double distRGB(uint32_t pix1, uint32_t pix2)
 inline
 double distYCbCr(uint32_t pix1, uint32_t pix2, double /*testAttribute*/)
 {
-    //https://en.wikipedia.org/wiki/YCbCr#ITU-R_BT.601_conversion
+    //https://en.wikipedia.org/wiki/YCbCr#ITU-R_BT.709_conversion
+    const double k_b = 0.0722; //ITU-R BT.709 conversion is best suited for sRGB input
+    const double k_r = 0.2126; //(rather than ITU-R BT.601/2020 conversions)
+    const double k_g = 1 - k_b - k_r;
+
+    const double scale_b = 0.5 / (1 - k_b);
+    const double scale_r = 0.5 / (1 - k_r);
+
     //Y'CbCr conversion is a matrix multiplication => take advantage of linearity by subtracting first!
     //NOTE: input is gamma-encoded RGB! => what does this mean for the output distance!??
     const int r_diff = static_cast<int>(getRed  (pix1)) - getRed  (pix2); //defer division by 255 to after matrix multiplication
     const int g_diff = static_cast<int>(getGreen(pix1)) - getGreen(pix2); //
     const int b_diff = static_cast<int>(getBlue (pix1)) - getBlue (pix2); //substraction for int is noticeable faster than for double!
-
-    //const double k_b = 0.0722; //ITU-R BT.709 conversion
-    //const double k_r = 0.2126; //
-    const double k_b = 0.0593; //ITU-R BT.2020 conversion
-    const double k_r = 0.2627; //
-    const double k_g = 1 - k_b - k_r;
-
-    const double scale_b = 0.5 / (1 - k_b);
-    const double scale_r = 0.5 / (1 - k_r);
 
     const double y   = k_r * r_diff + k_g * g_diff + k_b * b_diff; //[!], analog YCbCr!
     const double c_b = scale_b * (b_diff - y);
@@ -184,14 +179,22 @@ double distYCbCr(uint32_t pix1, uint32_t pix2, double /*testAttribute*/)
 }
 
 
+//30% perf boost compared to plain distYCbCr()!
+//consumes 64 MB memory; using double is only 2% faster, but takes 128 MB
+std::vector<float> globalDistBuf;
+
 inline
 double distYCbCrBuffered(uint32_t pix1, uint32_t pix2, double /*testAttribute*/)
 {
-    //30% perf boost compared to plain distYCbCr()!
-    //consumes 64 MB memory; using double is only 2% faster, but takes 128 MB
-    static const std::vector<float> diffToDist = []
+    static constinit std::once_flag onceInit; //=> no "magic static" code gen
+    std::call_once(onceInit, []
     {
-        std::vector<float> tmp;
+        const double k_b = 0.0722; //ITU-R BT.709 conversion
+        const double k_r = 0.2126; //
+        const double k_g = 1 - k_b - k_r;
+
+        const double scale_b = 0.5 / (1 - k_b);
+        const double scale_r = 0.5 / (1 - k_r);
 
         for (uint32_t i = 0; i < 256 * 256 * 256; ++i) //startup time: 114 ms on Intel Core i5 (four cores)
         {
@@ -199,21 +202,13 @@ double distYCbCrBuffered(uint32_t pix1, uint32_t pix2, double /*testAttribute*/)
             const int g_diff = static_cast<signed char>(getByte<1>(i)) * 2;
             const int b_diff = static_cast<signed char>(getByte<0>(i)) * 2;
 
-            const double k_b = 0.0593; //ITU-R BT.2020 conversion
-            const double k_r = 0.2627; //
-            const double k_g = 1 - k_b - k_r;
-
-            const double scale_b = 0.5 / (1 - k_b);
-            const double scale_r = 0.5 / (1 - k_r);
-
             const double y   = k_r * r_diff + k_g * g_diff + k_b * b_diff; //[!], analog YCbCr!
             const double c_b = scale_b * (b_diff - y);
             const double c_r = scale_r * (r_diff - y);
 
-            tmp.push_back(static_cast<float>(std::sqrt(square(y) + square(c_b) + square(c_r))));
+            globalDistBuf.push_back(static_cast<float>(std::sqrt(square(y) + square(c_b) + square(c_r))));
         }
-        return tmp;
-    }();
+    });
 
     //if (pix1 == pix2) -> 8% perf degradation!
     //    return 0;
@@ -229,11 +224,11 @@ double distYCbCrBuffered(uint32_t pix1, uint32_t pix2, double /*testAttribute*/)
                          (static_cast<unsigned char>(b_diff / 2));
 
 #if 0 //attention: the following calculation creates an asymmetric color distance!!! (e.g. r_diff=46 will be unpacked as 45, but r_diff=-46 unpacks to -47
-    const size_t index = (((r_diff + 0xFF) / 2) << 16) | //slightly reduce precision (division by 2) to squeeze value into single byte
+    const size_t index = (((r_diff + 0xFF) / 2) << 16) |
                          (((g_diff + 0xFF) / 2) <<  8) |
                          (( b_diff + 0xFF) / 2);
 #endif
-    return diffToDist[index];
+    return globalDistBuf[index];
 }
 
 
@@ -251,7 +246,7 @@ struct BlendResult
 {
     BlendType
     blend_e, blend_f,
-             blend_h, blend_i;
+    blend_h, blend_i;
 };
 
 
@@ -1272,12 +1267,12 @@ void bilinearScaleCpu(const uint32_t* src, int srcWidth, int srcHeight,
 
     for (int i = 0; i < trgHeight; i += TASK_GRANULARITY)
         tg.run([=]
-    {
-        const int iLast = std::min(i + TASK_GRANULARITY, trgHeight);
-        bilinearScale(src, srcWidth, srcHeight, srcWidth * sizeof(uint32_t),
-                      trg, trgWidth, trgHeight, trgWidth * sizeof(uint32_t),
-        i, iLast, [](uint32_t pix) { return pix; });
-    });
+        {
+            const int iLast = std::min(i + TASK_GRANULARITY, trgHeight);
+            bilinearScale(src, srcWidth, srcHeight, srcWidth * sizeof(uint32_t),
+                          trg, trgWidth, trgHeight, trgWidth * sizeof(uint32_t),
+                          i, iLast, [](uint32_t pix) { return pix; });
+        });
     tg.wait();
 }
 
@@ -1287,8 +1282,8 @@ void bilinearScaleCpu(const uint32_t* src, int srcWidth, int srcHeight,
 void bilinearScaleAmp(const uint32_t* src, int srcWidth, int srcHeight, //throw concurrency::runtime_exception
                       /**/  uint32_t* trg, int trgWidth, int trgHeight)
 {
-    //C++ AMP reference:       https://docs.microsoft.com/en-us/cpp/parallel/amp/reference/reference-cpp-amp
-    //introduction to C++ AMP: https://docs.microsoft.com/en-us/archive/msdn-magazine/2012/april/c-a-code-based-introduction-to-c-amp
+    //C++ AMP reference:       https://learn.microsoft.com/en-us/cpp/parallel/amp/reference/reference-cpp-amp
+    //introduction to C++ AMP: https://learn.microsoft.com/en-us/archive/msdn-magazine/2012/april/c-a-code-based-introduction-to-c-amp
     using namespace concurrency;
     //TODO: pitch
 
@@ -1307,7 +1302,7 @@ void bilinearScaleAmp(const uint32_t* src, int srcWidth, int srcHeight, //throw 
         const int x = idx[1];
         //Perf notes:
         //    -> float-based calculation is (almost) 2x as fas as double!
-        //    -> no noticeable improvement via tiling: https://docs.microsoft.com/en-us/archive/msdn-magazine/2012/april/c-amp-introduction-to-tiling-in-c-amp
+        //    -> no noticeable improvement via tiling: https://learn.microsoft.com/en-us/archive/msdn-magazine/2012/april/c-amp-introduction-to-tiling-in-c-amp
         //    -> no noticeable improvement with restrict(amp,cpu)
         //    -> iterating over y-axis only is significantly slower!
         //    -> pre-calculating x,y-dependent variables in a buffer + array_view<> is ~ 20 % slower!

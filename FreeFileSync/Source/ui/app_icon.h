@@ -11,7 +11,7 @@
 namespace fff
 {
 inline
-wxIcon getFfsIcon()
+wxIconBundle getFfsIcon()
 {
     using namespace zen;
     //wxWidgets' bitmap to icon conversion on macOS can only deal with very specific sizes => check on all platforms!

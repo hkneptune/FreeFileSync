@@ -208,7 +208,7 @@ void AbstractFolderPickerDlg::populateNodeThen(const wxTreeItemId& itemId, const
                     return ft->getResult();
                 },
 
-                [this, itemId, popupErrors](const FlatTraverserCallback::Result& result)
+                                       [this, itemId, popupErrors](const FlatTraverserCallback::Result& result)
                 {
                     if (auto itemData2 = dynamic_cast<AfsTreeItemData*>(m_treeCtrlFileSystem->GetItemData(itemId)))
                     {
@@ -279,7 +279,7 @@ void AbstractFolderPickerDlg::findAndNavigateToExistingPath(const AbstractPath& 
         catch (FileError&) { return std::nullopt; } //not existing or access error
     },
 
-    [this, folderPath](std::optional<AFS::ItemType> type)
+                           [this, folderPath](std::optional<AFS::ItemType> type)
     {
         if (type)
         {

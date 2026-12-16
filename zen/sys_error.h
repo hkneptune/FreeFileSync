@@ -36,7 +36,7 @@ private:
     std::wstring msg_;
 };
 
-#define DEFINE_NEW_SYS_ERROR(X) struct X : public zen::SysError { X(const std::wstring& msg) : SysError(msg) {} };
+#define DEFINE_NEW_SYS_ERROR(X) struct X : public zen::SysError { explicit X(const std::wstring& msg) : SysError(msg) {} };
 
 
 

@@ -27,20 +27,23 @@ using namespace rts;
 using fff::FfsExitCode;
 
 
+//*INDENT-OFF*
 #ifdef __WXGTK3__ //see FFS's application.cpp
-GLOBAL_RUN_ONCE(
+GLOBAL_RUN_ONCE
+(
     const char* displEnv = ::getenv("DISPLAY"); //no extended error reporting
     if (!displEnv || ::strlen(displEnv) == 0)
-    if (::setenv("DISPLAY", ":0", true /*overwrite*/) != 0)
-        logExtraError(_("Error during process initialization.") + L"\n\n" + formatSystemError("setenv(DISPLAY, :0)", getLastError()));
+        if (::setenv("DISPLAY", ":0", true /*overwrite*/) != 0)
+            logExtraError(_("Error during process initialization.") + L"\n\n" + formatSystemError("setenv(DISPLAY, :0)", getLastError()));
 
-        ::gdk_set_allowed_backends("x11,*"); //call *before* gtk_init()
+    ::gdk_set_allowed_backends("x11,*"); //call *before* gtk_init()
 
-        //workaround for lost mouse scrolling events when moving at the same time: https://bugs.kde.org/show_bug.cgi?id=348270
-        if (::setenv("GDK_CORE_DEVICE_EVENTS", "1", true /*overwrite*/) != 0)
-            logExtraError(_("Error during process initialization.") + L"\n\n" + formatSystemError("setenv(GDK_CORE_DEVICE_EVENTS, 1)", getLastError()));
-        );
+    //workaround for lost mouse scrolling events when moving at the same time: https://bugs.kde.org/show_bug.cgi?id=348270
+    if (::setenv("GDK_CORE_DEVICE_EVENTS", "1", true /*overwrite*/) != 0)
+        logExtraError(_("Error during process initialization.") + L"\n\n" + formatSystemError("setenv(GDK_CORE_DEVICE_EVENTS, 1)", getLastError()));
+);
 #endif
+//*INDENT-ON*
 
 
 IMPLEMENT_APP(Application)
@@ -139,7 +142,7 @@ bool Application::OnInit()
 
     //Windows User Experience Interaction Guidelines: tool tips should have 5s timeout, info tips no timeout => compromise:
     wxToolTip::Enable(true); //wxWidgets screw-up: wxToolTip::SetAutoPop is no-op if global tooltip window is not yet constructed: wxToolTip::Enable creates it
-    wxToolTip::SetAutoPop(15'000); //https://docs.microsoft.com/en-us/windows/win32/uxguide/ctrl-tooltips-and-infotips
+    wxToolTip::SetAutoPop(15'000); //https://learn.microsoft.com/en-us/windows/win32/uxguide/ctrl-tooltips-and-infotips
 
     SetAppName(L"RealTimeSync"); //if not set, defaults to executable name
 
@@ -222,7 +225,7 @@ wxLayoutDirection Application::GetLayoutDirection() const { return languageLayou
 
 int Application::OnRun()
 {
-#if wxUSE_EXCEPTIONS
+#if wxUSE_EXCEPTIONS || wxUSE_ON_FATAL_EXCEPTION
 #error why is wxWidgets uncaught exception handling enabled!?
 #endif
 

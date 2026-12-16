@@ -290,9 +290,9 @@ void ConfigView::sortListViewImpl()
             for (auto it = cfgListView_.begin(); it != cfgListView_.end(); )
                 if ((*it)->second.cfgItem.backColor.IsOk())
                     it = std::stable_partition(it + 1, cfgListView_.end(),
-                    [&groupCol = (*it)->second.cfgItem.backColor](CfgFileList::iterator item) { return item->second.cfgItem.backColor == groupCol; });
-            else
-                ++it;
+                                               [&groupCol = (*it)->second.cfgItem.backColor](CfgFileList::iterator item) { return item->second.cfgItem.backColor == groupCol; });
+                else
+                    ++it;
 
             //simplify aggregation logic by not having to consider "ascending/descending"
             if (sortDir == SortDirection::descending)

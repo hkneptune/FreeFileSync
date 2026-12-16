@@ -12,7 +12,7 @@ namespace zen
     const Zchar FILE_NAME_SEPARATOR = '/';
 
 /* forbidden characters in file names:
-   Windows: <>:"/\|?*   https://docs.microsoft.com/de-de/windows/win32/fileio/naming-a-file#naming-conventions
+   Windows: <>:"/\|?*   https://learn.microsoft.com/en-us/windows/win32/fileio/naming-a-file#naming-conventions
    Linux: /
    macOS: :
 */

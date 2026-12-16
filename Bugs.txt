@@ -61,7 +61,7 @@ ________________________________________________________________________________
 
 
 -------------------
-| wxWidgets 3.3.4 |
+| wxWidgets 3.4.0 |
 -------------------
 __________________________________________________________________________________________________________
 /include/wx/settings.h
@@ -146,24 +146,6 @@ Fix incorrect pane height calculations:
 +
 +        dock.min_size = dock_min_size;
 
-__________________________________________________________________________________________________________
-/src/common/stattextcmn.cpp
-Fix wxStaticText::Wrap doing nothing when updating text:
-
-bool wxStaticTextBase::UpdateLabelOrig(const wxString& label)
-{
-    if ( label == m_labelOrig )
-        return false;
-
-    m_labelOrig = label;
-
-    // We need to clear the existing unwrapped label as it doesn't correspond
-    // to the new value of the actual label any longer.
-    m_unwrappedLabel.clear();
-+	m_currentWrap = 0;
-
-    return true;
-}
 __________________________________________________________________________________________________________
 /src/gtk/menu.cpp
 

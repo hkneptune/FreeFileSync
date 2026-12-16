@@ -16,17 +16,24 @@ size_t FileBase::getBlockSize() //throw FileError
 {
     if (blockSizeBuf_ == 0)
     {
+        size_t blockSizeRaw = 0;
         /*  - statfs::f_bsize  - "optimal transfer block size"
             - stat::st_blksize - "blocksize for file system I/O. Writing in smaller chunks may cause an inefficient read-modify-rewrite."
 
-            e.g. local disk: f_bsize  4096   st_blksize  4096
-                 USB memory: f_bsize 32768   st_blksize 32768     */
+            e.g. local disk:   f_bsize  4096   st_blksize    4096
+                 USB memory:   f_bsize 32768   st_blksize   32768
+                 SMB 3.0 CIFS: f_bsize  1024   st_blksize 1048576      */
         const auto st_blksize = getStatBuffered().st_blksize; //throw FileError
-        if (st_blksize > 0)             //st_blksize is signed!
-            blockSizeBuf_ = st_blksize; //
+        if (st_blksize > 0) //st_blksize is signed!
+            blockSizeRaw = st_blksize;
 
-        blockSizeBuf_ = std::max(blockSizeBuf_, defaultBlockSize);
-        //ha, convergent evolution! https://github.com/coreutils/coreutils/blob/master/src/ioblksize.h#L74
+        //avoid unreasonably small and large block sizes
+        const size_t minSize = defaultBlockSize; //convergent evolution: https://github.com/coreutils/coreutils/blob/master/src/ioblksize.h#L74
+        const size_t maxSize = std::max(32 * 1024 * 1024UZ, blockSizeRaw);
+        const size_t factor = 2;
+        //Linux: "factor = 2" improves throughput: https://freefilesync.org/forum/viewtopic.php?t=13379#p52019
+        //macOS: perf test write to network share: f_iosize is way too small! "factor = 2" get's us 5% from optimum which is "4"
+        blockSizeBuf_ = std::clamp(factor * blockSizeRaw, minSize, maxSize);
     }
     return blockSizeBuf_;
 }
@@ -96,10 +103,10 @@ openHandleForRead(const Zstring& filePath) //throw FileError, ErrorFileLocked
             const std::wstring typeName = [m = fileInfo.st_mode]
             {
                 std::wstring name =
-                S_ISCHR (m) ? L"character device" : //e.g. /dev/null
-                S_ISBLK (m) ? L"block device" :     //e.g. /dev/sda1
-                S_ISFIFO(m) ? L"FIFO, named pipe" :
-                S_ISSOCK(m) ? L"socket" : L""; //doesn't block but open() error is unclear: "ENXIO: No such device or address"
+                    S_ISCHR (m) ? L"character device" : //e.g. /dev/null
+                    S_ISBLK (m) ? L"block device" :     //e.g. /dev/sda1
+                    S_ISFIFO(m) ? L"FIFO, named pipe" :
+                    S_ISSOCK(m) ? L"socket" : L""; //doesn't block but open() error is unclear: "ENXIO: No such device or address"
                 if (!name.empty())
                     name += L", ";
                 return name + printNumber<std::wstring>(L"0%06o", m & S_IFMT);
@@ -247,7 +254,7 @@ FileOutputPlain::~FileOutputPlain()
 void FileOutputPlain::reserveSpace(uint64_t expectedSize) //throw FileError
 {
     //NTFS: "If you set the file allocation info [...] the file contents will be forced into nonresident data, even if it would have fit inside the MFT."
-    if (expectedSize < 1024) //https://docs.microsoft.com/en-us/archive/blogs/askcore/the-four-stages-of-ntfs-file-growth
+    if (expectedSize < 1024) //https://learn.microsoft.com/en-us/archive/blogs/askcore/the-four-stages-of-ntfs-file-growth
         return;
 
     try
@@ -315,7 +322,7 @@ std::string zen::getFileContent(const Zstring& filePath, const IoCallback& notif
         if (notifyUnbufferedIO) notifyUnbufferedIO(bytesRead); //throw X!
         return bytesRead;
     },
-    fileIn.getBlockSize()); //throw FileError, X
+                                       fileIn.getBlockSize()); //throw FileError, X
 }
 
 
@@ -333,12 +340,12 @@ void zen::setFileContent(const Zstring& filePath, const std::string_view byteStr
         if (notifyUnbufferedIO) notifyUnbufferedIO(bytesWritten); //throw X!
         return bytesWritten;
     },
-    tmpFile.getBlockSize()); //throw FileError, X
+                   tmpFile.getBlockSize()); //throw FileError, X
 
     tmpFile.close(); //throw FileError
     //take over ownership:
     ZEN_ON_SCOPE_FAIL( try { removeFilePlain(tmpFilePath); }
-    catch (const FileError& e) { logExtraError(e.toString()); });
+                           catch (const FileError& e) { logExtraError(e.toString()); });
 
     //operation finished: move temp file transactionally
     moveAndRenameItem(tmpFilePath, filePath, true /*replaceExisting*/); //throw FileError, (ErrorMoveUnsupported), (ErrorTargetExisting)

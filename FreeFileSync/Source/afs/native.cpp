@@ -182,7 +182,7 @@ FsItemDetails getItemDetails(const Zstring& itemPath) //throw FileError
         THROW_LAST_FILE_ERROR(replaceCpy(_("Cannot read file attributes of %x."), L"%x", fmtPath(itemPath)), "lstat");
 
     return {S_ISLNK(itemInfo.st_mode) ? ItemType::symlink : //on Linux there is no distinction between file and directory symlinks!
-            /**/ (S_ISDIR(itemInfo.st_mode) ? ItemType::folder : ItemType::file), //a file or named pipe, etc. S_ISREG, S_ISCHR, S_ISBLK, S_ISFIFO, S_ISSOCK
+            (S_ISDIR(itemInfo.st_mode) ? ItemType::folder : ItemType::file), //a file or named pipe, etc. S_ISREG, S_ISCHR, S_ISBLK, S_ISFIFO, S_ISSOCK
             //=> dont't check using S_ISREG(): see comment in file_traverser.cpp
             itemInfo.st_mtime,
             makeUnsigned(itemInfo.st_size),
@@ -245,10 +245,10 @@ private:
 
             FsItemDetails itemDetails = {};
             if (!tryReportingItemError([&] //throw X
-        {
-            itemDetails = getItemDetails(itemPath); //throw FileError
+            {
+                itemDetails = getItemDetails(itemPath); //throw FileError
             }, cb, itemName))
-            continue; //ignore error: skip file
+                continue; //ignore error: skip file
 
             switch (itemDetails.type)
             {
@@ -268,10 +268,10 @@ private:
                         {
                             FsItemDetails targetDetails = {};
                             if (!tryReportingItemError([&] //throw X
-                        {
-                            targetDetails = getSymlinkTargetDetails(itemPath); //throw FileError
+                            {
+                                targetDetails = getSymlinkTargetDetails(itemPath); //throw FileError
                             }, cb, itemName))
-                            continue;
+                                continue;
 
                             if (targetDetails.type == ItemType::folder)
                             {
@@ -569,7 +569,7 @@ private:
 
         //at this point we know we created a new file, so it's fine to delete it for cleanup!
         ZEN_ON_SCOPE_FAIL(try { zen::removeFilePlain(nativePathTarget); }
-        catch (const FileError& e) { logExtraError(e.toString()); });
+                              catch (const FileError& e) { logExtraError(e.toString()); });
 
         if (copyFilePermissions)
             copyItemPermissions(getNativePath(sourcePath), nativePathTarget, ProcSymlink::follow); //throw FileError
@@ -614,7 +614,7 @@ private:
         zen::copySymlink(getNativePath(sourcePath), targetPathNative); //throw FileError
 
         ZEN_ON_SCOPE_FAIL(try { zen::removeSymlinkPlain(targetPathNative); }
-        catch (const FileError& e) { logExtraError(e.toString()); });
+                              catch (const FileError& e) { logExtraError(e.toString()); });
 
         if (copyFilePermissions)
             copyItemPermissions(getNativePath(sourcePath), targetPathNative, ProcSymlink::asLink); //throw FileError

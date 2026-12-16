@@ -73,7 +73,7 @@ void TreeView::extractVisibleSubtree(ContainerObject& conObj, //in
                                      TreeView::Container& cont, //out
                                      Function pred)
 {
-    auto getBytes = [](const FilePair& file) //MSVC screws up miserably if we put this lambda into std::for_each
+    auto getBytes = [](const FilePair& file)
     {
 #if 0 //give accumulated bytes the semantics of a sync preview?
         switch (getEffectiveSyncDir(file.getSyncOperation()))
@@ -1042,7 +1042,7 @@ private:
             {
                 case WXK_LEFT:
                 case WXK_NUMPAD_LEFT:
-                case WXK_NUMPAD_SUBTRACT: //https://docs.microsoft.com/en-us/previous-versions/windows/desktop/dnacc/guidelines-for-keyboard-user-interface-design#windows-shortcut-keys
+                case WXK_NUMPAD_SUBTRACT: //https://learn.microsoft.com/en-us/previous-versions/windows/desktop/dnacc/guidelines-for-keyboard-user-interface-design#windows-shortcut-keys
                     switch (getDataView().getStatus(row))
                     {
                         case TreeView::NodeStatus::expanded:

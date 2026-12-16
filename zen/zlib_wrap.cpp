@@ -241,5 +241,5 @@ std::string zen::compressAsGzip(const std::string_view stream) //throw SysError
     {
         return gzipStream.read(buffer, bytesToRead); //throw SysError;  return "bytesToRead" bytes unless end of stream!
     },
-    gzipStream.getBlockSize()); //throw SysError
+                                       gzipStream.getBlockSize()); //throw SysError
 }

@@ -206,7 +206,8 @@ std::pair<time_t, bool /*success*/> utcToTimeT(const TimeComp& tc)
     std::tm ctc = impl::toClibTimeComponents(tc);
     ctc.tm_isdst = 0; //"Zero (0) to indicate that standard time is in effect" => unused by _mkgmtime, but take no chances
 
-    static_assert(sizeof(time_t) >= 8);
+    static_assert(sizeof(time_t) >= 8 || std::string_view{&__DATE__[7]} <= "2036", "32-bit Icarus is flying too close to the 2038 sun!");
+
     /*  Windows: _mkgmtime() only works for years [1970, 3001]
         macOS: timegm() requires tm_year >= 1900; apparently no upper limit (tested until year 10.000!)
         Linux, 64-bit: apparently NO limits (tested years 0 to 10.000!)
@@ -273,7 +274,7 @@ Zstring formatTime(const Zchar* format, const TimeComp& tc)
 
     Zstring buf(256, Zstr('\0'));
     //strftime() craziness on invalid input:
-    //  VS 2010: CRASH unless "_invalid_parameter_handler" is set: https://docs.microsoft.com/en-us/cpp/c-runtime-library/parameter-validation
+    //  VS 2010: CRASH unless "_invalid_parameter_handler" is set: https://learn.microsoft.com/en-us/cpp/c-runtime-library/parameter-validation
     //  GCC: returns 0, apparently no crash. Still, considering some clib maintainer's comments, we should expect the worst!
     //  Windows: avoid char-based strftime() which uses ANSI encoding! (e.g. support Greek letters for AM/PM)
     const size_t charsWritten = std::strftime(buf.data(), buf.size(), format, &ctc);

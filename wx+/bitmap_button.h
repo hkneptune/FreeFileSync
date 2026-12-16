@@ -29,7 +29,7 @@ public:
         wxBitmapButton(parent, id,
                        //(FreeFileSync_x86_64:77379): Gtk-CRITICAL **: 11:04:31.752: IA__gtk_widget_modify_style: assertion 'GTK_IS_WIDGET (widget)' failed
                        rectangleImage({1, 1}, *wxRED),
-    pos, size, style, validator, name)
+                       pos, size, style, validator, name)
     {
         SetLabel(label);
     }
@@ -91,7 +91,7 @@ void setButtonLabel(wxAnyButton& btn, const wxImage& img, int pad)
     //const int padding = 5;
     assert(pad >= 0);
     const int extra = margin + border + pad; //SetMinSize() relates to *outer* button size including margin + border + padding
-    
+
     const int minBtnSize = wxButton::GetDefaultSize().GetHeight(); //buffered by wxWidgets
 
     wxSize minSize{std::max(screenToWxsize(img.GetWidth ()) + 2 * extra, minBtnSize /*[!] for width, too, avoid needless rectangle button*/),

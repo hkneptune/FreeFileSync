@@ -214,7 +214,7 @@ void setTextWithUrls(wxRichTextCtrl& richCtrl, const wxString& newText)
 
     [[maybe_unused]] const bool unbindOk1 = richCtrl.Unbind(wxEVT_TEXT_URL, launchUrl);
     if (std::any_of(blocks.begin(), blocks.end(), [](const auto& item) { return item.first == BlockType::url; }))
-    /**/richCtrl.Bind(wxEVT_TEXT_URL, launchUrl);
+        richCtrl.Bind(wxEVT_TEXT_URL, launchUrl);
 
     struct UserData : public wxObject
     {

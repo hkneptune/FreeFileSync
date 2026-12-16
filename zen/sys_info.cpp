@@ -142,24 +142,24 @@ ComputerModel zen::getComputerModel() //throw FileError
         trim(cm.vendor);
 
         for (const char* dummyModel :
-             {
-                 "Please change product name",
-                 "System Product Name",
-                 "To Be Filled By O.E.M.",
-                 "Default string",
-                 "$(DEFAULT STRING)",
-                 "<null string>",
-                 "Product Name",
-                 "Undefined",
-                 "INVALID",
-                 "Unknow",
-                 "empty",
-                 "O.E.M.",
-                 "O.E.M",
-                 "OEM",
-                 "NA",
-                 ".",
-             })
+        {
+            "Please change product name",
+            "System Product Name",
+            "To Be Filled By O.E.M.",
+            "Default string",
+            "$(DEFAULT STRING)",
+            "<null string>",
+            "Product Name",
+            "Undefined",
+            "INVALID",
+            "Unknow",
+            "empty",
+            "O.E.M.",
+            "O.E.M",
+            "OEM",
+            "NA",
+            ".",
+        })
             if (equalAsciiNoCase(cm.model, dummyModel))
             {
                 cm.model.clear();
@@ -167,22 +167,22 @@ ComputerModel zen::getComputerModel() //throw FileError
             }
 
         for (const char* dummyVendor :
-             {
-                 "OEM Manufacturer",
-                 "System manufacturer",
-                 "System Manufacter",
-                 "To Be Filled By O.E.M.",
-                 "Default string",
-                 "$(DEFAULT STRING)",
-                 "Undefined",
-                 "Unknow",
-                 "empty",
-                 "O.E.M.",
-                 "O.E.M",
-                 "OEM",
-                 "NA",
-                 ".",
-             })
+        {
+            "OEM Manufacturer",
+            "System manufacturer",
+            "System Manufacter",
+            "To Be Filled By O.E.M.",
+            "Default string",
+            "$(DEFAULT STRING)",
+            "Undefined",
+            "Unknow",
+            "empty",
+            "O.E.M.",
+            "O.E.M",
+            "OEM",
+            "NA",
+            ".",
+        })
             if (equalAsciiNoCase(cm.vendor, dummyVendor))
             {
                 cm.vendor.clear();

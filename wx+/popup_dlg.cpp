@@ -80,10 +80,10 @@ void setBestInitialSize(wxRichTextCtrl& ctrl, const wxString& text, wxSize maxSi
     ctrl.SetMinSize(bestSize); //alas, SetMinClientSize() is just not working!
 #if 0
     std::cerr << "rowCount       " << rowCount << "\n" <<
-                 "maxLineWidth   " << maxLineWidth << "\n" <<
-                 "rowHeight      " << rowHeight << "\n" <<
-                 "haveLineWrap   " << haveLineWrap << "\n" <<
-                 "scrollbarWidth " << scrollbarWidth << "\n\n";
+              "maxLineWidth   " << maxLineWidth << "\n" <<
+              "rowHeight      " << rowHeight << "\n" <<
+              "haveLineWrap   " << haveLineWrap << "\n" <<
+              "scrollbarWidth " << scrollbarWidth << "\n\n";
 #endif
 }
 }
@@ -230,7 +230,7 @@ public:
             auto it = cfg.buttonImages.find(btnType);
             if (it != cfg.buttonImages.end())
             {
-    btn.SetBitmapLabel(toDpiScaledBitmap(it->second)); //the first call to SetBitmapLabel() *implicitly* sets the disabled bitmap, too, subsequent calls, DON'T!
+                btn.SetBitmapLabel(toDpiScaledBitmap(it->second)); //the first call to SetBitmapLabel() *implicitly* sets the disabled bitmap, too, subsequent calls, DON'T!
             }
         };
         setButtonImage(*m_buttonAccept,  ConfirmationButton3::accept);

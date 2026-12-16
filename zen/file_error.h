@@ -12,8 +12,8 @@ namespace zen
 class FileError //A high-level exception class giving detailed context information for end users
 {
 public:
-    explicit FileError(const std::wstring& msg) : msg_(msg) {}
-    FileError(const std::wstring& msg, const std::wstring& details) : msg_(msg + L"\n\n" + details) {}
+    explicit FileError(const std::wstring& msg)                              : msg_(msg) {}
+    /**/     FileError(const std::wstring& msg, const std::wstring& details) : msg_(msg + L"\n\n" + details) {}
     virtual ~FileError() {}
 
     const std::wstring& toString() const { return msg_; }
@@ -22,7 +22,11 @@ private:
     std::wstring msg_;
 };
 
-#define DEFINE_NEW_FILE_ERROR(X) struct X : public zen::FileError { X(const std::wstring& msg) : FileError(msg) {} X(const std::wstring& msg, const std::wstring& descr) : FileError(msg, descr) {} };
+#define DEFINE_NEW_FILE_ERROR(X) struct X : public zen::FileError                                 \
+    {                                                                                             \
+        explicit X(const std::wstring& msg)                            : FileError(msg)        {} \
+        /**/     X(const std::wstring& msg, const std::wstring& descr) : FileError(msg, descr) {} \
+    };
 
 DEFINE_NEW_FILE_ERROR(ErrorTargetExisting)
 DEFINE_NEW_FILE_ERROR(ErrorFileLocked)

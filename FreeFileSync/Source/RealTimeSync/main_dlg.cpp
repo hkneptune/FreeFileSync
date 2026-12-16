@@ -96,7 +96,7 @@ MainDialog::MainDialog(const Zstring& cfgFilePath) :
     MainDlgGenerated(nullptr),
     lastRunConfigPath_(appendPath(fff::getConfigDirPath(), Zstr("LastRun.ffs_real")))
 {
-    SetIcon(getRtsIcon()); //set application icon
+    SetIcons(getRtsIcon()); //set application icon
 
     setRelativeFontSize(*m_buttonStart, 1.5);
 

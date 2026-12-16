@@ -157,7 +157,7 @@ void addNumbers(const FileSystemObject& fsObj, ViewStats& stats)
             ++stats.fileStatsRight.folderCount;
     },
 
-    [&](const FilePair& file)
+                  [&](const FilePair& file)
     {
         if (!file.isEmpty<SelectSide::left>())
         {
@@ -171,7 +171,7 @@ void addNumbers(const FileSystemObject& fsObj, ViewStats& stats)
         }
     },
 
-    [&](const SymlinkPair& symlink)
+                  [&](const SymlinkPair& symlink)
     {
         if (!symlink.isEmpty<SelectSide::left>())
             ++stats.fileStatsLeft.fileCount;
@@ -595,7 +595,7 @@ bool lessCmpResult(const FileSystemObject& lhs, const FileSystemObject& rhs)
             return true;
         return lhs2 < rhs2;
     },
-    lhs.getCategory(), rhs.getCategory());
+                              lhs.getCategory(), rhs.getCategory());
 }
 
 

@@ -152,7 +152,7 @@ class ThreadGroup
 {
 public:
     ThreadGroup(const Zstring& groupName, size_t threadCountMax = std::max(std::thread::hardware_concurrency(), 1U)) :
-         threadCountMax_(threadCountMax), groupName_(groupName)
+        threadCountMax_(threadCountMax), groupName_(groupName)
     { if (threadCountMax == 0) throw std::logic_error(std::string(__FILE__) + '[' + numberTo<std::string>(__LINE__) + "] Contract violation!"); }
 
     ThreadGroup           (ThreadGroup&& tmp) noexcept = default; //noexcept *required* to support move for reallocations in std::vector and std::swap!!!
@@ -356,8 +356,8 @@ template <class Function> inline
 InterruptibleThread::InterruptibleThread(Function&& f)
 {
     stdThread_ = std::thread(
-    [f = std::forward<Function>(f),
-     intStatus = intStatus_] mutable
+                     [f = std::forward<Function>(f),
+                      intStatus = intStatus_] mutable
     {
         assert(!impl::threadLocalInterruptionStatus);
         impl::threadLocalInterruptionStatus = intStatus.get();

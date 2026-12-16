@@ -21,5 +21,5 @@ void colorThemeCleanup();
 bool equalAppearance(ColorTheme colTheme1, ColorTheme colTheme2);
 
 DEFINE_NEW_FILE_ERROR(ErrorRestartRequired)
-void changeColorTheme(ColorTheme colTheme); //throw ErrorRestartRequired, FileError
+void changeColorTheme(ColorTheme colTheme); //throw FileError, ErrorRestartRequired
 }

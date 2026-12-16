@@ -257,7 +257,7 @@ bool stillInSync(const InSyncFile& dbFile, CompareVariant compareVar, unsigned i
         case CompareVariant::content:
             //case-sensitive file name match is a database invariant!
             return dbFile.cmpVar == CompareVariant::content;
-        //in contrast to comparison, we don't care about modification time here!
+            //in contrast to comparison, we don't care about modification time here!
 
         case CompareVariant::size: //file size/case-sensitive file name always matches on both sides for an "in-sync" database entry
             return true;
@@ -838,10 +838,9 @@ void fff::redetermineSyncDirection(const std::vector<std::pair<BaseFolderPair*, 
     std::unordered_set<const BaseFolderPair*> pairsToSkip;
     std::unordered_map<const BaseFolderPair*, SharedRef<const InSyncFolder>> lastSyncStates;
 
-    //best effort: always set sync directions (even on DB load error and when user cancels during file loading)
     ZEN_ON_SCOPE_EXIT
     (
-        //*INDENT-OFF*
+        //best effort: always set sync directions (even on DB load error and when user cancels during file loading)
         for (const auto& [baseFolder, dirCfg] : directCfgs)
             if (!pairsToSkip.contains(baseFolder))
             {
@@ -864,13 +863,13 @@ void fff::redetermineSyncDirection(const std::vector<std::pair<BaseFolderPair*, 
                     if (const InSyncFolder* lastSyncState = it != lastSyncStates.end() ? &it->second.ref() : nullptr)
                     {
                         //detect moved files (*before* setting sync directions: might combine moved files into single file pairs, which changes category!)
-                        DetectMovedFiles::execute(*baseFolder, *lastSyncState);                
+                        DetectMovedFiles::execute(*baseFolder, *lastSyncState);
 
                         SetSyncDirViaChanges::execute(*baseFolder, *lastSyncState, changeDirs);
                     }
                     else //fallback:
                     {
-                        std::wstring msg = _("Database file is not available: Setting default directions for synchronization."); 
+                        std::wstring msg = _("Database file is not available: Setting default directions for synchronization.");
                         if (directCfgs.size() > 1)
                             msg += L" [" + getShortDisplayNameForFolderPair(baseFolder->getAbstractPath<SelectSide::left >(),
                                                                             baseFolder->getAbstractPath<SelectSide::right>()) + L']';
@@ -880,7 +879,6 @@ void fff::redetermineSyncDirection(const std::vector<std::pair<BaseFolderPair*, 
                     }
                 }
             }
-        //*INDENT-ON*
     );
 
     std::vector<const BaseFolderPair*> baseFoldersForDbLoad;
@@ -1150,7 +1148,7 @@ void fff::applyTimeSpanFilter(FolderComparison& folderCmp, time_t timeFrom, time
     {
         visitFSObjectRecursively(baseFolder, [](FolderPair& folder) { folder.setActive(false); },
 
-        [timeFrom, timeTo](FilePair& file)
+                                 [timeFrom, timeTo](FilePair& file)
         {
             if (file.isEmpty<SelectSide::left>())
                 file.setActive(matchesTime<SelectSide::right>(file, timeFrom, timeTo));
@@ -1161,7 +1159,7 @@ void fff::applyTimeSpanFilter(FolderComparison& folderCmp, time_t timeFrom, time
                                matchesTime<SelectSide::left>(file, timeFrom, timeTo));
         },
 
-        [timeFrom, timeTo](SymlinkPair& symlink)
+                                 [timeFrom, timeTo](SymlinkPair& symlink)
         {
             if (symlink.isEmpty<SelectSide::left>())
                 symlink.setActive(matchesTime<SelectSide::right>(symlink, timeFrom, timeTo));
@@ -1288,62 +1286,62 @@ void copyToAlternateFolderFrom(const std::vector<const FileSystemObject*>& rowsT
 
     for (const FileSystemObject* fsObj : rowsToCopy)
         tryReportingError([&]
-    {
-        const Zstring& relPath = keepRelPaths ? fsObj->getRelativePath<side>() : fsObj->getItemName<side>();
-        const AbstractPath sourcePath = fsObj->getAbstractPath<side>();
-        const AbstractPath targetPath = AFS::appendRelPath(targetFolderPath, relPath);
-
-        visitFSObject(*fsObj, [&](const FolderPair& folder)
         {
-            ItemStatReporter statReporter(1, 0, callback);
-            reportItemInfo(txtCreatingFolder, targetPath); //throw X
+            const Zstring& relPath = keepRelPaths ? fsObj->getRelativePath<side>() : fsObj->getItemName<side>();
+            const AbstractPath sourcePath = fsObj->getAbstractPath<side>();
+            const AbstractPath targetPath = AFS::appendRelPath(targetFolderPath, relPath);
 
-            AFS::createFolderIfMissingRecursion(targetPath); //throw FileError
-            statReporter.reportDelta(1, 0);
-            //folder might already exist: see creation of intermediate directories below
-        },
-
-        [&](const FilePair& file)
-        {
-            ItemStatReporter statReporter(1, file.getFileSize<side>(), callback);
-            reportItemInfo(txtCreatingFile, targetPath); //throw X
-
-            std::wstring statusMsg = replaceCpy(txtCreatingFile, L"%x", fmtPath(AFS::getDisplayPath(targetPath)));
-            PercentStatReporter percentReporter(statusMsg, file.getFileSize<side>(), statReporter);
-
-            const FileAttributes attr = file.getAttributes<side>();
-            const AFS::StreamAttributes sourceAttr{attr.modTime, attr.fileSize, attr.filePrint};
-
-            copyItem(targetPath, [&](const std::function<void()>& deleteTargetItem) //throw FileError
+            visitFSObject(*fsObj, [&](const FolderPair& folder)
             {
-                //already existing + !overwriteIfExists: undefined behavior! (e.g. fail/overwrite/auto-rename)
-                const AFS::FileCopyResult result = AFS::copyFileTransactional(sourcePath, sourceAttr, targetPath, //throw FileError, ErrorFileLocked, X
-                                                                              false /*copyFilePermissions*/, true /*transactionalCopy*/, deleteTargetItem,
-                                                                              [&](int64_t bytesDelta)
+                ItemStatReporter statReporter(1, 0, callback);
+                reportItemInfo(txtCreatingFolder, targetPath); //throw X
+
+                AFS::createFolderIfMissingRecursion(targetPath); //throw FileError
+                statReporter.reportDelta(1, 0);
+                //folder might already exist: see creation of intermediate directories below
+            },
+
+                          [&](const FilePair& file)
+            {
+                ItemStatReporter statReporter(1, file.getFileSize<side>(), callback);
+                reportItemInfo(txtCreatingFile, targetPath); //throw X
+
+                std::wstring statusMsg = replaceCpy(txtCreatingFile, L"%x", fmtPath(AFS::getDisplayPath(targetPath)));
+                PercentStatReporter percentReporter(statusMsg, file.getFileSize<side>(), statReporter);
+
+                const FileAttributes attr = file.getAttributes<side>();
+                const AFS::StreamAttributes sourceAttr{attr.modTime, attr.fileSize, attr.filePrint};
+
+                copyItem(targetPath, [&](const std::function<void()>& deleteTargetItem) //throw FileError
                 {
-                    percentReporter.updateDeltaAndStatus(bytesDelta); //throw X
-                    callback.requestUiUpdate(); //throw X  => not reliably covered by PercentStatReporter::updateDeltaAndStatus()! e.g. during first few seconds: STATUS_PERCENT_DELAY!
+                    //already existing + !overwriteIfExists: undefined behavior! (e.g. fail/overwrite/auto-rename)
+                    const AFS::FileCopyResult result = AFS::copyFileTransactional(sourcePath, sourceAttr, targetPath, //throw FileError, ErrorFileLocked, X
+                                                                                  false /*copyFilePermissions*/, true /*transactionalCopy*/, deleteTargetItem,
+                                                                                  [&](int64_t bytesDelta)
+                    {
+                        percentReporter.updateDeltaAndStatus(bytesDelta); //throw X
+                        callback.requestUiUpdate(); //throw X  => not reliably covered by PercentStatReporter::updateDeltaAndStatus()! e.g. during first few seconds: STATUS_PERCENT_DELAY!
+                    });
+
+                    if (result.errorModTime) //log only; no popup
+                        callback.logMessage(result.errorModTime->toString(), PhaseCallback::MsgType::warning);
                 });
+                statReporter.reportDelta(1, 0);
+            },
 
-                if (result.errorModTime) //log only; no popup
-                    callback.logMessage(result.errorModTime->toString(), PhaseCallback::MsgType::warning);
-            });
-            statReporter.reportDelta(1, 0);
-        },
-
-        [&](const SymlinkPair& symlink)
-        {
-            ItemStatReporter statReporter(1, 0, callback);
-            reportItemInfo(txtCreatingLink, targetPath); //throw X
-
-            copyItem(targetPath, [&](const std::function<void()>& deleteTargetItem) //throw FileError
+                          [&](const SymlinkPair& symlink)
             {
-                deleteTargetItem(); //throw FileError
-                AFS::copySymlink(sourcePath, targetPath, false /*copyFilePermissions*/); //throw FileError
+                ItemStatReporter statReporter(1, 0, callback);
+                reportItemInfo(txtCreatingLink, targetPath); //throw X
+
+                copyItem(targetPath, [&](const std::function<void()>& deleteTargetItem) //throw FileError
+                {
+                    deleteTargetItem(); //throw FileError
+                    AFS::copySymlink(sourcePath, targetPath, false /*copyFilePermissions*/); //throw FileError
+                });
+                statReporter.reportDelta(1, 0);
             });
-            statReporter.reportDelta(1, 0);
-        });
-    }, callback); //throw X
+        }, callback); //throw X
 }
 }
 
@@ -1363,11 +1361,11 @@ void fff::copyToAlternateFolder(const std::vector<const FileSystemObject*>& sele
 
     for (const FileSystemObject* fsObj : selectionL)
         visitFSObject(*fsObj, [](const FolderPair& folder) {},
-    [&](const FilePair& file) { bytesTotal += static_cast<int64_t>(file.getFileSize<SelectSide::left>()); }, [](const SymlinkPair& symlink) {});
+                      [&](const FilePair& file) { bytesTotal += static_cast<int64_t>(file.getFileSize<SelectSide::left>()); }, [](const SymlinkPair& symlink) {});
 
     for (const FileSystemObject* fsObj : selectionR)
         visitFSObject(*fsObj, [](const FolderPair& folder) {},
-    [&](const FilePair& file) { bytesTotal += static_cast<int64_t>(file.getFileSize<SelectSide::right>()); }, [](const SymlinkPair& symlink) {});
+                      [&](const FilePair& file) { bytesTotal += static_cast<int64_t>(file.getFileSize<SelectSide::right>()); }, [](const SymlinkPair& symlink) {});
 
     callback.initNewPhase(itemTotal, bytesTotal, ProcessPhase::none); //throw X
     //------------------------------------------------------------------------------
@@ -1464,9 +1462,9 @@ void deleteFilesOneSide(const std::vector<FileSystemObject*>& rowsToDelete,
             };
 
             AFS::removeFolderIfExistsRecursion(folderPath,
-            [&](const std::wstring& displayPath) { onBeforeDeletion(txtDelFilePermanent_,    displayPath); },
-            [&](const std::wstring& displayPath) { onBeforeDeletion(txtDelSymlinkPermanent_, displayPath); },
-            [&](const std::wstring& displayPath) { onBeforeDeletion(txtDelFolderPermanent_,  displayPath); }); //throw FileError, X
+                                               [&](const std::wstring& displayPath) { onBeforeDeletion(txtDelFilePermanent_,    displayPath); },
+                                               [&](const std::wstring& displayPath) { onBeforeDeletion(txtDelSymlinkPermanent_, displayPath); },
+                                               [&](const std::wstring& displayPath) { onBeforeDeletion(txtDelFolderPermanent_,  displayPath); }); //throw FileError, X
         };
 
         if (moveToRecycler)
@@ -1497,60 +1495,60 @@ void deleteFilesOneSide(const std::vector<FileSystemObject*>& rowsToDelete,
 
     for (FileSystemObject* fsObj : rowsToDelete) //all pointers are required(!) to be bound
         tryReportingError([&]
-    {
-        ItemStatReporter statReporter(1, 0, callback);
-
-        if (!fsObj->isEmpty<side>()) //element may be implicitly deleted, e.g. if parent folder was deleted first
         {
-            visitFSObject(*fsObj, [&](FolderPair& folder)
+            ItemStatReporter statReporter(1, 0, callback);
+
+            if (!fsObj->isEmpty<side>()) //element may be implicitly deleted, e.g. if parent folder was deleted first
             {
-                if (folder.isFollowedSymlink<side>())
-                    removeSymlink(folder.getAbstractPath<side>(), statReporter); //throw FileError, X
-                else
-                    removeFolder(folder.getAbstractPath<side>(), statReporter); //throw FileError, X
-
-                folder.removeItem<side>(); //removes recursively!
-            },
-
-            [&](FilePair& file)
-            {
-                if (file.isFollowedSymlink<side>())
-                    removeSymlink(file.getAbstractPath<side>(), statReporter); //throw FileError, X
-                else
-                    removeFile(file.getAbstractPath<side>(), statReporter); //throw FileError, X
-
-                file.removeItem<side>();
-            },
-
-            [&](SymlinkPair& symlink)
-            {
-                removeSymlink(symlink.getAbstractPath<side>(), statReporter); //throw FileError, X
-                symlink.removeItem<side>();
-            });
-            //------- no-throw from here on -------
-            const CompareFileResult catOld = fsObj->getCategory();
-
-            //update sync direction: don't call redetermineSyncDirection() because user may have manually changed directions
-            if (catOld == CompareFileResult::FILE_EQUAL)
-            {
-                const SyncDirection newDir = [&]
+                visitFSObject(*fsObj, [&](FolderPair& folder)
                 {
-                    const SyncDirectionConfig& dirCfg = baseFolderCfgs.find(&fsObj->base())->second; //not found? let it crash!
-
-                    if (const DirectionByDiff* diffDirs = std::get_if<DirectionByDiff>(&dirCfg.dirs))
-                        return side == SelectSide::left ? diffDirs->rightOnly : diffDirs->leftOnly;
+                    if (folder.isFollowedSymlink<side>())
+                        removeSymlink(folder.getAbstractPath<side>(), statReporter); //throw FileError, X
                     else
-                    {
-                        const DirectionByChange& changeDirs = std::get<DirectionByChange>(dirCfg.dirs);
-                        return side == SelectSide::left ? changeDirs.left.delete_ : changeDirs.right.delete_;
-                    }
-                }();
+                        removeFolder(folder.getAbstractPath<side>(), statReporter); //throw FileError, X
 
-                setSyncDirectionRec(newDir, *fsObj); //set new direction (recursively)
+                    folder.removeItem<side>(); //removes recursively!
+                },
+
+                              [&](FilePair& file)
+                {
+                    if (file.isFollowedSymlink<side>())
+                        removeSymlink(file.getAbstractPath<side>(), statReporter); //throw FileError, X
+                    else
+                        removeFile(file.getAbstractPath<side>(), statReporter); //throw FileError, X
+
+                    file.removeItem<side>();
+                },
+
+                              [&](SymlinkPair& symlink)
+                {
+                    removeSymlink(symlink.getAbstractPath<side>(), statReporter); //throw FileError, X
+                    symlink.removeItem<side>();
+                });
+                //------- no-throw from here on -------
+                const CompareFileResult catOld = fsObj->getCategory();
+
+                //update sync direction: don't call redetermineSyncDirection() because user may have manually changed directions
+                if (catOld == CompareFileResult::FILE_EQUAL)
+                {
+                    const SyncDirection newDir = [&]
+                    {
+                        const SyncDirectionConfig& dirCfg = baseFolderCfgs.find(&fsObj->base())->second; //not found? let it crash!
+
+                        if (const DirectionByDiff* diffDirs = std::get_if<DirectionByDiff>(&dirCfg.dirs))
+                            return side == SelectSide::left ? diffDirs->rightOnly : diffDirs->leftOnly;
+                        else
+                        {
+                            const DirectionByChange& changeDirs = std::get<DirectionByChange>(dirCfg.dirs);
+                            return side == SelectSide::left ? changeDirs.left.delete_ : changeDirs.right.delete_;
+                        }
+                    }();
+
+                    setSyncDirectionRec(newDir, *fsObj); //set new direction (recursively)
+                }
+                //else: keep old syncDir_
             }
-            //else: keep old syncDir_
-        }
-    }, callback); //throw X
+        }, callback); //throw X
 }
 }
 
@@ -1605,88 +1603,88 @@ void renameItemsOneSide(const std::vector<FileSystemObject*>& selection,
 
     for (size_t i = 0; i < selection.size(); ++i)
         tryReportingError([&]
-    {
-        FileSystemObject& fsObj = *selection[i];
-        const Zstring& newName = newNames[i];
-
-        assert(!fsObj.isEmpty<side>());
-
-        auto haveNameClash = [newNameNorm = getUnicodeNormalForm(newName)](const FileSystemObject& fsObj2)
         {
-            return !fsObj2.isEmpty<side>() && getUnicodeNormalForm(fsObj2.getItemName<side>()) == newNameNorm;
-        };
+            FileSystemObject& fsObj = *selection[i];
+            const Zstring& newName = newNames[i];
 
-        const bool nameAlreadyExisting = [&]
-        {
-            for (const FilePair& file : fsObj.parent().files())
-                if (haveNameClash(file))
-                    return true;
+            assert(!fsObj.isEmpty<side>());
 
-            for (const SymlinkPair& symlink : fsObj.parent().symlinks())
-                if (haveNameClash(symlink))
-                    return true;
+            auto haveNameClash = [newNameNorm = getUnicodeNormalForm(newName)](const FileSystemObject& fsObj2)
+            {
+                return !fsObj2.isEmpty<side>() && getUnicodeNormalForm(fsObj2.getItemName<side>()) == newNameNorm;
+            };
 
-            for (const FolderPair& folder : fsObj.parent().subfolders())
-                if (haveNameClash(folder))
-                    return true;
-            return false;
-        }();
+            const bool nameAlreadyExisting = [&]
+            {
+                for (const FilePair& file : fsObj.parent().files())
+                    if (haveNameClash(file))
+                        return true;
 
-        //---------------------------------------------------------------
-        ItemStatReporter statReporter(1, 0, callback);
+                for (const SymlinkPair& symlink : fsObj.parent().symlinks())
+                    if (haveNameClash(symlink))
+                        return true;
 
-        const std::wstring* txtRenamingXtoY_ = nullptr;
-        visitFSObject(fsObj,
-        [&](const FolderPair&   folder) { txtRenamingXtoY_ = &txtRenamingFolderXtoY_; },
-        [&](const FilePair&       file) { txtRenamingXtoY_ = &txtRenamingFileXtoY_; },
-        [&](const SymlinkPair& symlink) { txtRenamingXtoY_ = &txtRenamingLinkXtoY_; });
+                for (const FolderPair& folder : fsObj.parent().subfolders())
+                    if (haveNameClash(folder))
+                        return true;
+                return false;
+            }();
 
-        reportInfo(replaceCpy(replaceCpy(*txtRenamingXtoY_, L"%x", fmtPath(AFS::getDisplayPath(fsObj.getAbstractPath<side>()))),
-                              L"%y", fmtPath(newName)), statReporter); //throw X
+            //---------------------------------------------------------------
+            ItemStatReporter statReporter(1, 0, callback);
 
-        if (haveNameClash(fsObj))
-            return assert(false); //theoretically possible, but practically showRenameDialog() won't return until there is an actual name change
+            const std::wstring* txtRenamingXtoY_ = nullptr;
+            visitFSObject(fsObj,
+                          [&](const FolderPair&   folder) { txtRenamingXtoY_ = &txtRenamingFolderXtoY_; },
+                          [&](const FilePair&       file) { txtRenamingXtoY_ = &txtRenamingFileXtoY_; },
+                          [&](const SymlinkPair& symlink) { txtRenamingXtoY_ = &txtRenamingLinkXtoY_; });
 
-        if (nameAlreadyExisting) //avoid inconsistent file model: expecting moveAndRenameItem() to fail (ERROR_ALREADY_EXISTS) is not good enough
-            return callback.reportFatalError(replaceCpy(replaceCpy(_("Cannot rename %x to %y."),
-                                                                   L"%x", fmtPath(AFS::getDisplayPath(fsObj.getAbstractPath<side>()))),
-                                                        L"%y", fmtPath(newName)) + L"\n\n" +
-                                             replaceCpy(_("The name %x is already used by another item."), L"%x", fmtPath(newName))); //throw X
+            reportInfo(replaceCpy(replaceCpy(*txtRenamingXtoY_, L"%x", fmtPath(AFS::getDisplayPath(fsObj.getAbstractPath<side>()))),
+                                  L"%y", fmtPath(newName)), statReporter); //throw X
 
-        AFS::moveAndRenameItem(fsObj.getAbstractPath<side>(),
-                               AFS::appendRelPath(fsObj.parent().getAbstractPath<side>(), newName)); //throw FileError, (ErrorMoveUnsupported)
-        //------- no-throw from here on -------
-        statReporter.reportDelta(1, 0);
+            if (haveNameClash(fsObj))
+                return assert(false); //theoretically possible, but practically showRenameDialog() won't return until there is an actual name change
 
-        const CompareFileResult catOld = fsObj.getCategory();
+            if (nameAlreadyExisting) //avoid inconsistent file model: expecting moveAndRenameItem() to fail (ERROR_ALREADY_EXISTS) is not good enough
+                return callback.reportFatalError(replaceCpy(replaceCpy(_("Cannot rename %x to %y."),
+                                                                       L"%x", fmtPath(AFS::getDisplayPath(fsObj.getAbstractPath<side>()))),
+                                                            L"%y", fmtPath(newName)) + L"\n\n" +
+                                                 replaceCpy(_("The name %x is already used by another item."), L"%x", fmtPath(newName))); //throw X
 
-        fsObj.setItemName<side>(newName);
+            AFS::moveAndRenameItem(fsObj.getAbstractPath<side>(),
+                                   AFS::appendRelPath(fsObj.parent().getAbstractPath<side>(), newName)); //throw FileError, (ErrorMoveUnsupported)
+            //------- no-throw from here on -------
+            statReporter.reportDelta(1, 0);
+
+            const CompareFileResult catOld = fsObj.getCategory();
+
+            fsObj.setItemName<side>(newName);
 
 #warning("TODO: some users want to manually fix renamed folders/files: combine them here, don't require a re-compare!")
 
-        //update sync direction: don't call redetermineSyncDirection() because user may have manually changed directions
-        if (catOld == CompareFileResult::FILE_EQUAL)
-        {
-            const SyncDirection newDir = [&]
+            //update sync direction: don't call redetermineSyncDirection() because user may have manually changed directions
+            if (catOld == CompareFileResult::FILE_EQUAL)
             {
-                const SyncDirectionConfig& dirCfg = baseFolderCfgs.find(&fsObj.base())->second; //not found? let it crash!
-
-                if (const DirectionByDiff* diffDirs = std::get_if<DirectionByDiff>(&dirCfg.dirs))
-                    return side == SelectSide::left ? diffDirs->leftNewer : diffDirs->rightNewer;
-                else
+                const SyncDirection newDir = [&]
                 {
-                    const DirectionByChange& changeDirs = std::get<DirectionByChange>(dirCfg.dirs);
-                    return side == SelectSide::left ? changeDirs.left.update : changeDirs.right.update;
-                }
-            }();
+                    const SyncDirectionConfig& dirCfg = baseFolderCfgs.find(&fsObj.base())->second; //not found? let it crash!
 
-            fsObj.setSyncDir(newDir); //folder? => do not recurse!
-        }
-        //else: keep old syncDir_
-        else if (fsObj.getCategory() == FILE_EQUAL) //edge-case, but possible
-            fsObj.setSyncDir(SyncDirection::none); //shouldn't matter, but avoids hitting some asserts
+                    if (const DirectionByDiff* diffDirs = std::get_if<DirectionByDiff>(&dirCfg.dirs))
+                        return side == SelectSide::left ? diffDirs->leftNewer : diffDirs->rightNewer;
+                    else
+                    {
+                        const DirectionByChange& changeDirs = std::get<DirectionByChange>(dirCfg.dirs);
+                        return side == SelectSide::left ? changeDirs.left.update : changeDirs.right.update;
+                    }
+                }();
 
-    }, callback); //throw X
+                fsObj.setSyncDir(newDir); //folder? => do not recurse!
+            }
+            //else: keep old syncDir_
+            else if (fsObj.getCategory() == FILE_EQUAL) //edge-case, but possible
+                fsObj.setSyncDir(SyncDirection::none); //shouldn't matter, but avoids hitting some asserts
+
+        }, callback); //throw X
 }
 }
 
@@ -1730,36 +1728,36 @@ void fff::deleteListOfFiles(const std::vector<Zstring>& filesToDeletePaths,
 
     for (const Zstring& filePath : filesToDeletePaths)
         tryReportingError([&]
-    {
-        const AbstractPath cfgPath = createItemPathNative(filePath);
-        ItemStatReporter statReporter(1, 0, cb);
+        {
+            const AbstractPath cfgPath = createItemPathNative(filePath);
+            ItemStatReporter statReporter(1, 0, cb);
 
-        if (moveToRecycler)
-            try
-            {
-                reportInfo(replaceCpy(_("Moving file %x to the recycle bin"), L"%x", fmtPath(AFS::getDisplayPath(cfgPath))), cb); //throw X
-                AFS::moveToRecycleBinIfExists(cfgPath); //throw FileError, RecycleBinUnavailable
-            }
-            catch (const RecycleBinUnavailable& e)
-            {
-                if (!recyclerMissingReportOnce)
+            if (moveToRecycler)
+                try
                 {
-                    recyclerMissingReportOnce = true;
-                    cb.reportWarning(e.toString() + L"\n\n" + _("Ignore and delete permanently each time recycle bin is unavailable?"), warnRecyclerMissing); //throw X
+                    reportInfo(replaceCpy(_("Moving file %x to the recycle bin"), L"%x", fmtPath(AFS::getDisplayPath(cfgPath))), cb); //throw X
+                    AFS::moveToRecycleBinIfExists(cfgPath); //throw FileError, RecycleBinUnavailable
                 }
-                cb.logMessage(replaceCpy(_("Deleting file %x"), L"%x", fmtPath(AFS::getDisplayPath(cfgPath))) +
-                              L" [" + _("Recycle bin unavailable") + L']', PhaseCallback::MsgType::warning); //throw X
+                catch (const RecycleBinUnavailable& e)
+                {
+                    if (!recyclerMissingReportOnce)
+                    {
+                        recyclerMissingReportOnce = true;
+                        cb.reportWarning(e.toString() + L"\n\n" + _("Ignore and delete permanently each time recycle bin is unavailable?"), warnRecyclerMissing); //throw X
+                    }
+                    cb.logMessage(replaceCpy(_("Deleting file %x"), L"%x", fmtPath(AFS::getDisplayPath(cfgPath))) +
+                                  L" [" + _("Recycle bin unavailable") + L']', PhaseCallback::MsgType::warning); //throw X
+                    AFS::removeFileIfExists(cfgPath); //throw FileError
+                }
+            else
+            {
+                reportInfo(replaceCpy(_("Deleting file %x"), L"%x", fmtPath(AFS::getDisplayPath(cfgPath))), cb); //throw X
                 AFS::removeFileIfExists(cfgPath); //throw FileError
             }
-        else
-        {
-            reportInfo(replaceCpy(_("Deleting file %x"), L"%x", fmtPath(AFS::getDisplayPath(cfgPath))), cb); //throw X
-            AFS::removeFileIfExists(cfgPath); //throw FileError
-        }
 
-        statReporter.reportDelta(1, 0);
-        deletedPaths.push_back(filePath);
-    }, cb); //throw X
+            statReporter.reportDelta(1, 0);
+            deletedPaths.push_back(filePath);
+        }, cb); //throw X
 }
 
 //############################################################################################################

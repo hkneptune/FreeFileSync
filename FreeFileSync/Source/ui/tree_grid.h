@@ -156,7 +156,7 @@ private:
     std::function<bool(const FileSystemObject& fsObj)> lastViewFilterPred_; //buffer view filter predicate for lazy evaluation of files/symlinks corresponding to a TYPE_FILES node
     /*             /|\
                     | (update...)             */
-    std::vector<std::weak_ptr<BaseFolderPair>> folderCmp_; //full raw data
+    std::vector<std::weak_ptr<BaseFolderPair>> folderCmp_; //raw data in full
 
     SortInfo currentSort_;
 };

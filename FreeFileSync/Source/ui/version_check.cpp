@@ -137,7 +137,7 @@ void showUpdateAvailableDialog(wxWindow* parent, const std::string& onlineVersio
     try
     {
         updateDetailsMsg = utfTo<std::wstring>(sendHttpGet(utfTo<Zstring>("https://api.freefilesync.org/latest_changes?" + xWwwFormUrlEncode({{"since", ffsVersion}})),
-        ffsUpdateCheckUserAgent, Zstring() /*caCertFilePath*/).readAll(nullptr /*notifyUnbufferedIO*/)); //throw SysError
+                                                           ffsUpdateCheckUserAgent, Zstring() /*caCertFilePath*/).readAll(nullptr /*notifyUnbufferedIO*/)); //throw SysError
     }
     catch (const SysError& e) { updateDetailsMsg = _("Failed to retrieve update information.") + + L"\n\n" + e.toString(); }
 
@@ -163,11 +163,11 @@ std::string getOnlineVersion(const std::vector<std::pair<std::string, std::strin
                                               ffsUpdateCheckUserAgent, Zstring() /*caCertFilePath*/).readAll(nullptr /*notifyUnbufferedIO*/); //throw SysError
 
     if (response.empty() ||
-    !std::all_of(response.begin(), response.end(), [](const char c) { return isDigit(c) || c == FFS_VERSION_SEPARATOR; }) ||
-    startsWith(response, FFS_VERSION_SEPARATOR) ||
-    endsWith(response, FFS_VERSION_SEPARATOR) ||
-    contains(response, std::string() + FFS_VERSION_SEPARATOR + FFS_VERSION_SEPARATOR))
-    throw SysError(L"Unexpected server response: \"" +  utfTo<std::wstring>(response) + L'"');
+        !std::all_of(response.begin(), response.end(), [](const char c) { return isDigit(c) || c == FFS_VERSION_SEPARATOR; }) ||
+        startsWith(response, FFS_VERSION_SEPARATOR) ||
+        endsWith(response, FFS_VERSION_SEPARATOR) ||
+        contains(response, std::string() + FFS_VERSION_SEPARATOR + FFS_VERSION_SEPARATOR))
+        throw SysError(L"Unexpected server response: \"" +  utfTo<std::wstring>(response) + L'"');
     //response may be "This website has been moved...", or a Javascript challenge: https://freefilesync.org/forum/viewtopic.php?t=8400
 
     return response;
@@ -187,7 +187,7 @@ bool fff::haveNewerVersionOnline(const std::string& onlineVersion)
     {
         std::vector<size_t> output;
         split(version, FFS_VERSION_SEPARATOR,
-        [&](const std::string_view digit) { output.push_back(stringTo<size_t>(digit)); });
+              [&](const std::string_view digit) { output.push_back(stringTo<size_t>(digit)); });
         assert(!output.empty());
         return output;
     };

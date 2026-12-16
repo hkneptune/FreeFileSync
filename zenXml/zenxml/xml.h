@@ -56,7 +56,7 @@ XmlDoc loadXml(const Zstring& filePath) //throw FileError
         }
         return bytesRead;
     },
-    fileIn.getBlockSize()); //throw FileError
+                                                        fileIn.getBlockSize()); //throw FileError
 
     try
     {

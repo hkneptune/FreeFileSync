@@ -495,8 +495,8 @@ private:
         //--------------------------------------------------
 
         //find first item > x, then go one step back:
-        auto it = std::partition_point(samples_.begin(), samples_.end(),
-        /*find first item for which "!pred"*/ [x](const CurvePoint& p) { return p.x <= x; });
+        auto it = std::partition_point(samples_.begin(), samples_.end(), /*find first item for which "!pred"*/
+                                       [x](const CurvePoint& p) { return p.x <= x; });
         if (it == samples_.begin())
             return std::nullopt;
         --it; //bound!
@@ -506,8 +506,8 @@ private:
     std::optional<CurvePoint> getGreaterEq(double x) const override
     {
         //find first item >= x
-        const auto it = std::partition_point(samples_.begin(), samples_.end(),
-        /*find first item for which "!pred"*/ [x](const CurvePoint& p) { return p.x < x; });
+        const auto it = std::partition_point(samples_.begin(), samples_.end(), /*find first item for which "!pred"*/
+                                             [x](const CurvePoint& p) { return p.x < x; });
         if (it != samples_.end())
             return *it;
 
@@ -813,10 +813,10 @@ SyncProgressDialogImpl<TopLevelDialog>::SyncProgressDialogImpl(long style, //wxF
     }
     return tmp;
 }
-()),
-parentFrame_(parentFrame),
-userRequestAbort_(userRequestCancel),
-syncStat_(&syncStat)
+             ()),
+    parentFrame_(parentFrame),
+    userRequestAbort_(userRequestCancel),
+    syncStat_(&syncStat)
 {
     static_assert(std::is_same_v<TopLevelDialog, wxFrame > ||
                   std::is_same_v<TopLevelDialog, wxDialog>);
@@ -1732,7 +1732,7 @@ SyncProgressDialog* SyncProgressDialog::create(const WindowLayout::Rect& dlgRect
         auto dlg = new SyncProgressDialogImpl<wxFrame>(wxDEFAULT_FRAME_STYLE,
                                                        dlgRect, userRequestCancel, syncStat, parentWindow, showProgress,
                                                        autoCloseDialog, jobNames, syncStartTime, ignoreErrors, autoRetryCount, postSyncAction);
-        dlg->SetIcon(getFfsIcon()); //only top level windows should have an icon
+        dlg->SetIcons(getFfsIcon()); //only top level windows should have an icon
         return dlg;
     }
 }

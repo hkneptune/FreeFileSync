@@ -164,12 +164,13 @@ public:
     explicit BadAllocWithSize(size_t allocSize) noexcept
     {
         [[maybe_unused]] const int rv = std::snprintf(errorMsg_, sizeof(errorMsg_), "Memory allocation failed: %zu bytes", allocSize);
+        assert(0 < rv && rv < makeSigned(sizeof(errorMsg_)));
     }
 
     const char* what() const noexcept override { return errorMsg_; }
 
 private:
-    char errorMsg_[100]; //max: 32 (format string) + 20 (SIZE_MAX) + 1 (null)
+    char errorMsg_[60]; //max: 32 (format string) + 20 (SIZE_MAX) + 1 (null)
 };
 
 
@@ -258,7 +259,7 @@ void removeDuplicatesStable(std::vector<T, Alloc>& v, CompLess less)
 {
     std::set<T, CompLess> usedItems(less);
     v.erase(std::remove_if(v.begin(), v.end(),
-    /**/[&usedItems](const T& e) { return !usedItems.insert(e).second; }), v.end());
+                           [&usedItems](const T& e) { return !usedItems.insert(e).second; }), v.end());
 }
 
 

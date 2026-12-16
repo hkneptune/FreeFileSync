@@ -94,7 +94,7 @@ void saveStreams(const DbStreams& streamList, const AbstractPath& dbPath, const 
     {
         return byteStreamOut->tryWrite(buffer, bytesToWrite, notifyUnbufferedIO); //throw FileError, X
     },
-    byteStreamOut->getBlockSize()); //throw FileError, X
+                   byteStreamOut->getBlockSize()); //throw FileError, X
 
     byteStreamOut->finalize(notifyUnbufferedIO); //throw FileError, X
 
@@ -115,7 +115,7 @@ DbStreams loadStreams(const AbstractPath& dbPath, const IoCallback& notifyUnbuff
         {
             return fileIn->tryRead(buffer, bytesToRead, notifyUnbufferedIO); //throw FileError, ErrorFileLocked, X; may return short, only 0 means EOF!
         },
-        fileIn->getBlockSize()); //throw FileError, X
+                                                 fileIn->getBlockSize()); //throw FileError, X
     }
     catch (const FileError& e)
     {
@@ -272,28 +272,28 @@ private:
     {
         for (const std::string& stream :
              parallelTransform<std::string_view>(
-    {
-        streamOutNames_     .ref(),
-        streamOutModtime_   .ref(),
-        streamOutFilePrint_ .ref(),
-        streamOutFileSize_  .ref(),
-        streamOutItemCounts_.ref(),
-        streamOutCmpVars_   .ref(),
-    },
-    /* zlib: optimal level - test case 1 million files
-    level|size [MB]|time [ms]
-      0    49.54      272 (uncompressed)
-      1    14.53     1013
-      2    14.13     1106
-      3    13.76     1288
-      4    13.20     1526 - best compromise between speed and compression
-      5    12.73     1916
-      6    12.58     2765
-      7    12.54     3633
-      8    12.51     9032
-      9    12.50    19698 (maximal compression) */
-    [](const std::string_view s) { return compress(s, 4 /*level*/); /*throw SysError*/ }, Zstr("Compress sync.ffs_db")))
-        writeContainer(streamOut, stream);
+        {
+            streamOutNames_     .ref(),
+            streamOutModtime_   .ref(),
+            streamOutFilePrint_ .ref(),
+            streamOutFileSize_  .ref(),
+            streamOutItemCounts_.ref(),
+            streamOutCmpVars_   .ref(),
+        },
+                 /* zlib: optimal level - test case 1 million files
+                 level|size [MB]|time [ms]
+                   0    49.54      272 (uncompressed)
+                   1    14.53     1013
+                   2    14.13     1106
+                   3    13.76     1288
+                   4    13.20     1526 - best compromise between speed and compression
+                   5    12.73     1916
+                   6    12.58     2765
+                   7    12.54     3633
+                   8    12.51     9032
+                   9    12.50    19698 (maximal compression) */
+                 [](const std::string_view s) { return compress(s, 4 /*level*/); /*throw SysError*/ }, Zstr("Compress sync.ffs_db")))
+            writeContainer(streamOut, stream);
     }
 
     /*  maximize zlib compression by grouping similar data: => 30% size reduction!
@@ -803,9 +803,9 @@ private:
 
 
 std::pair<DbStreams::const_iterator,
-    DbStreams::const_iterator> findCommonSession(const DbStreams& streamsLeft, const DbStreams& streamsRight, //throw FileError
-                                                 const std::wstring& displayFilePathL, //used for diagnostics only
-                                                 const std::wstring& displayFilePathR)
+          DbStreams::const_iterator> findCommonSession(const DbStreams& streamsLeft, const DbStreams& streamsRight, //throw FileError
+                                                       const std::wstring& displayFilePathL, //used for diagnostics only
+                                                       const std::wstring& displayFilePathR)
 {
     auto itCommonL = streamsLeft .end();
     auto itCommonR = streamsRight.end();
@@ -857,19 +857,19 @@ std::unordered_map<const BaseFolderPair*, SharedRef<const InSyncFolder>> fff::lo
 
         for (const AbstractPath& dbPath : dbFilePaths)
             parallelWorkload.emplace_back(dbPath, [&protDbStreamsByPath](ParallelContext& ctx) //throw ThreadStopRequest
-        {
-            tryReportingError([&] //throw ThreadStopRequest
             {
-                StreamStatusNotifier notifyLoad(replaceCpy(_("Loading file %x..."), L"%x", fmtPath(AFS::getDisplayPath(ctx.itemPath))), ctx.acb);
-                try
+                tryReportingError([&] //throw ThreadStopRequest
                 {
-                    DbStreams dbStreams = ::loadStreams(ctx.itemPath, notifyLoad); //throw FileError, FileErrorDatabaseNotExisting, FileErrorDatabaseCorrupted, ThreadStopRequest
+                    StreamStatusNotifier notifyLoad(replaceCpy(_("Loading file %x..."), L"%x", fmtPath(AFS::getDisplayPath(ctx.itemPath))), ctx.acb);
+                    try
+                    {
+                        DbStreams dbStreams = ::loadStreams(ctx.itemPath, notifyLoad); //throw FileError, FileErrorDatabaseNotExisting, FileErrorDatabaseCorrupted, ThreadStopRequest
 
-                    protDbStreamsByPath.access([&](auto& dbStreamsByPath2) { dbStreamsByPath2.emplace(ctx.itemPath, std::move(dbStreams)); });
-                }
-                catch (FileErrorDatabaseNotExisting&) {} //redundant info => no reportInfo()
-            }, ctx.acb);
-        });
+                        protDbStreamsByPath.access([&](auto& dbStreamsByPath2) { dbStreamsByPath2.emplace(ctx.itemPath, std::move(dbStreams)); });
+                    }
+                    catch (FileErrorDatabaseNotExisting&) {} //redundant info => no reportInfo()
+                }, ctx.acb);
+            });
 
         massParallelExecute(parallelWorkload,
                             Zstr("Load sync.ffs_db"), callback /*throw X*/); //throw X
@@ -932,23 +932,23 @@ void fff::saveLastSynchronousState(const BaseFolderPair& baseFolder, bool transa
         std::vector<std::pair<AbstractPath, ParallelWorkItem>> parallelWorkload;
 
         for (auto& [dbPath, streamsOut, loadSuccess] :
-             {
-                 std::tie(dbPathL, streamsL, loadSuccessL),
-                 std::tie(dbPathR, streamsR, loadSuccessR)
-             })
-            parallelWorkload.emplace_back(dbPath, [&streamsOut, &loadSuccess](ParallelContext& ctx) //throw ThreadStopRequest
         {
-            const std::wstring errMsg = tryReportingError([&] //throw ThreadStopRequest
+            std::tie(dbPathL, streamsL, loadSuccessL),
+            std::tie(dbPathR, streamsR, loadSuccessR)
+        })
+            parallelWorkload.emplace_back(dbPath, [&streamsOut, &loadSuccess](ParallelContext& ctx) //throw ThreadStopRequest
             {
-                StreamStatusNotifier notifyLoad(replaceCpy(_("Loading file %x..."), L"%x", fmtPath(AFS::getDisplayPath(ctx.itemPath))), ctx.acb);
+                const std::wstring errMsg = tryReportingError([&] //throw ThreadStopRequest
+                {
+                    StreamStatusNotifier notifyLoad(replaceCpy(_("Loading file %x..."), L"%x", fmtPath(AFS::getDisplayPath(ctx.itemPath))), ctx.acb);
 
-                try { streamsOut = ::loadStreams(ctx.itemPath, notifyLoad); } //throw FileError, FileErrorDatabaseNotExisting, FileErrorDatabaseCorrupted, ThreadStopRequest
-                catch (FileErrorDatabaseNotExisting&) {}
-                catch (FileErrorDatabaseCorrupted&) {} //=> just overwrite corrupted DB file: error already reported by loadLastSynchronousState()
-            }, ctx.acb);
+                    try { streamsOut = ::loadStreams(ctx.itemPath, notifyLoad); } //throw FileError, FileErrorDatabaseNotExisting, FileErrorDatabaseCorrupted, ThreadStopRequest
+                    catch (FileErrorDatabaseNotExisting&) {}
+                    catch (FileErrorDatabaseCorrupted&) {} //=> just overwrite corrupted DB file: error already reported by loadLastSynchronousState()
+                }, ctx.acb);
 
-            loadSuccess = errMsg.empty();
-        });
+                loadSuccess = errMsg.empty();
+            });
 
         massParallelExecute(parallelWorkload,
                             Zstr("Load sync.ffs_db"), callback /*throw X*/); //throw X
@@ -991,14 +991,14 @@ void fff::saveLastSynchronousState(const BaseFolderPair& baseFolder, bool transa
     sessionDataR.isLeadStream = false;
 
     if (const std::wstring errMsg = tryReportingError([&] //throw X
-{
-    StreamGenerator::execute(lastSyncState, //throw FileError
-                             AFS::getDisplayPath(dbPathL),
-                             AFS::getDisplayPath(dbPathR),
-                             sessionDataL.rawStream,
-                             sessionDataR.rawStream);
+    {
+        StreamGenerator::execute(lastSyncState, //throw FileError
+                                 AFS::getDisplayPath(dbPathL),
+                                 AFS::getDisplayPath(dbPathR),
+                                 sessionDataL.rawStream,
+                                 sessionDataR.rawStream);
     }, callback /*throw X*/); !errMsg.empty())
-    return;
+        return;
 
     //check if there is some work to do at all
     if (itStreamOldL != streamsL.end() && itStreamOldL->second == sessionDataL &&
@@ -1024,21 +1024,20 @@ void fff::saveLastSynchronousState(const BaseFolderPair& baseFolder, bool transa
     bool saveSuccessR = false;
     std::optional<AbstractPath> dbPathTmpL;
     std::optional<AbstractPath> dbPathTmpR;
+
     ZEN_ON_SCOPE_EXIT
     (
-        //*INDENT-OFF*
         if (dbPathTmpL) try { AFS::removeFilePlain(*dbPathTmpL); } catch (const FileError& e) { logExtraError(e.toString()); }
         if (dbPathTmpR) try { AFS::removeFilePlain(*dbPathTmpR); } catch (const FileError& e) { logExtraError(e.toString()); }
-        //*INDENT-ON*
-    )
+    );
 
     std::vector<std::pair<AbstractPath, ParallelWorkItem>> parallelWorkloadSave, parallelWorkloadMove;
 
     for (auto& [dbPath, streams, saveSuccess, dbPathTmp] :
-         {
-             std::tie(dbPathL, streamsL, saveSuccessL, dbPathTmpL),
-             std::tie(dbPathR, streamsR, saveSuccessR, dbPathTmpR)
-         })
+    {
+        std::tie(dbPathL, streamsL, saveSuccessL, dbPathTmpL),
+        std::tie(dbPathR, streamsR, saveSuccessR, dbPathTmpR)
+    })
     {
         parallelWorkloadSave.emplace_back(dbPath, [&streams,
                                                    &saveSuccess,
@@ -1069,16 +1068,16 @@ void fff::saveLastSynchronousState(const BaseFolderPair& baseFolder, bool transa
         //----------------------------------------------------------------------------
         if (transactionalCopy && !AFS::hasNativeTransactionalCopy(dbPath))
             parallelWorkloadMove.emplace_back(dbPath, [&dbPathTmp](ParallelContext& ctx) //throw ThreadStopRequest
-        {
-            tryReportingError([&] //throw ThreadStopRequest
             {
-                //rename temp file (almost) transactionally: without write access, file creation would have failed
-                AFS::removeFileIfExists(ctx.itemPath);            //throw FileError
-                AFS::moveAndRenameItem(*dbPathTmp, ctx.itemPath); //throw FileError, (ErrorMoveUnsupported)
+                tryReportingError([&] //throw ThreadStopRequest
+                {
+                    //rename temp file (almost) transactionally: without write access, file creation would have failed
+                    AFS::removeFileIfExists(ctx.itemPath);            //throw FileError
+                    AFS::moveAndRenameItem(*dbPathTmp, ctx.itemPath); //throw FileError, (ErrorMoveUnsupported)
 
-                dbPathTmp = std::nullopt; //basically a "ScopeGuard::dismiss()"
-            }, ctx.acb);
-        });
+                    dbPathTmp = std::nullopt; //basically a "ScopeGuard::dismiss()"
+                }, ctx.acb);
+            });
     }
 
     massParallelExecute(parallelWorkloadSave,

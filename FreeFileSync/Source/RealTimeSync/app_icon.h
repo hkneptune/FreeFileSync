@@ -8,11 +8,12 @@
 #include <wx/icon.h>
 #include <wx+/image_resources.h>
 
-namespace zen
+namespace rts
 {
 inline
-wxIcon getRtsIcon() //see FFS/app_icon.h
+wxIconBundle getRtsIcon() //see FFS/app_icon.h
 {
+    using namespace zen;
     assert(loadImage("RealTimeSync").GetWidth () == loadImage("RealTimeSync").GetHeight() &&
            loadImage("RealTimeSync").GetWidth() == dipToScreen(128));
     wxIcon icon;

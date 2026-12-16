@@ -23,6 +23,7 @@
 
     #include <fcntl.h> //open, close, AT_SYMLINK_NOFOLLOW, UTIME_OMIT
     #include <sys/stat.h>
+    #include <zen/stream_buffer.h>
 
 using namespace zen;
 
@@ -80,9 +81,9 @@ std::variant<ItemType, Zstring /*last existing parent path*/> getItemTypeIfExist
                 try
                 {
                     traverseFolder(*parentPath, //throw FileError
-                    [&](const    FileInfo& fi) { if (fi.itemName == itemName) throw SysError(_("Temporary access error:") + L' ' + e.toString()); },
-                    [&](const  FolderInfo& fi) { if (fi.itemName == itemName) throw SysError(_("Temporary access error:") + L' ' + e.toString()); },
-                    [&](const SymlinkInfo& si) { if (si.itemName == itemName) throw SysError(_("Temporary access error:") + L' ' + e.toString()); });
+                                   [&](const    FileInfo& fi) { if (fi.itemName == itemName) throw SysError(_("Temporary access error:") + L' ' + e.toString()); },
+                                   [&](const  FolderInfo& fi) { if (fi.itemName == itemName) throw SysError(_("Temporary access error:") + L' ' + e.toString()); },
+                                   [&](const SymlinkInfo& si) { if (si.itemName == itemName) throw SysError(_("Temporary access error:") + L' ' + e.toString()); });
                     //- case-sensitive comparison! itemPath must be normalized!
                     //- finding the item after getItemType() previously failed is exceptional
                 }
@@ -236,9 +237,9 @@ void removeDirectoryImpl(const Zstring& folderPath) //throw FileError
 
         //get all files and directories from current directory (WITHOUT subdirectories!)
         traverseFolder(folderPath,
-        [&](const    FileInfo& fi) {    filePaths.push_back(fi.fullPath); },
-        [&](const  FolderInfo& fi) {  folderPaths.push_back(fi.fullPath); },
-        [&](const SymlinkInfo& si) { symlinkPaths.push_back(si.fullPath); }); //throw FileError
+                       [&](const    FileInfo& fi) {    filePaths.push_back(fi.fullPath); },
+                       [&](const  FolderInfo& fi) {  folderPaths.push_back(fi.fullPath); },
+                       [&](const SymlinkInfo& si) { symlinkPaths.push_back(si.fullPath); }); //throw FileError
 
         for (const Zstring& filePath : filePaths)
             removeFilePlain(filePath); //throw FileError
@@ -371,7 +372,7 @@ void setFileTimeNative(const Zstring& itemPath, const timespec& modTime, ProcSym
             => let's give utimensat another chance:
             using open()/futimens() for regular files and utimensat(AT_SYMLINK_NOFOLLOW) for symlinks is consistent with "cp" and "touch"!
         cp:    https://github.com/coreutils/coreutils/blob/master/src/cp.c
-            => utimens: https://github.com/coreutils/gnulib/blob/master/lib/utimens.c
+            => utimensat: https://github.com/coreutils/gnulib/blob/master/lib/utimensat.c
         touch: https://github.com/coreutils/coreutils/blob/master/src/touch.c
             => fdutimensat: https://github.com/coreutils/gnulib/blob/master/lib/fdutimensat.c                  */
     const timespec newTimes[2]
@@ -534,7 +535,7 @@ void zen::createDirectory(const Zstring& dirPath) //throw FileError, ErrorTarget
 
         //e.g. "...." https://social.technet.microsoft.com/Forums/windows/en-US/ffee2322-bb6b-4fdf-86f9-8f93cf1fa6cb/
         if (std::all_of(dirName.begin(), dirName.end(), [](Zchar c) { return c == Zstr('.'); }))
-        /**/throw SysError(replaceCpy<std::wstring>(L"Invalid folder name %x.", L"%x", fmtPath(dirName)));
+            throw SysError(replaceCpy<std::wstring>(L"Invalid folder name %x.", L"%x", fmtPath(dirName)));
 
 #if 0 //not appreciated: https://freefilesync.org/forum/viewtopic.php?t=7509
         if (startsWith(dirName, Zstr(' ')) || //Windows can access these just fine once created!
@@ -661,7 +662,7 @@ void zen::copySymlink(const Zstring& sourcePath, const Zstring& targetPath) //th
 
     //allow only consistent objects to be created -> don't place before ::symlink(); targetPath may already exist!
     ZEN_ON_SCOPE_FAIL(try { removeSymlinkPlain(targetPath); }
-    catch (const FileError& e) { logExtraError(e.toString()); });
+                          catch (const FileError& e) { logExtraError(e.toString()); });
 
     //file times: essential for syncing a symlink: enforce this! (don't just try!)
     struct stat sourceInfo = {};
@@ -713,23 +714,28 @@ FileCopyResult zen::copyNewFile(const Zstring& sourceFile, const Zstring& target
     //preallocate disk space + reduce fragmentation
     fileOut.reserveSpace(sourceInfo.st_size); //throw FileError
 
-    unbufferedStreamCopy([&](void* buffer, size_t bytesToRead)
-    {
-        const size_t bytesRead = fileIn.tryRead(buffer, bytesToRead); //throw FileError, (ErrorFileLocked)
-        notifyIoDiv(bytesRead); //throw X
-        return bytesRead;
-    },
-    fileIn.getBlockSize() /*throw FileError*/,
+    const size_t blockSizeIn  = fileIn .getBlockSize(); //throw FileError
+    const size_t blockSizeOut = fileOut.getBlockSize(); //
 
-          [&](const void* buffer, size_t bytesToWrite)
-    {
-        const size_t bytesWritten = fileOut.tryWrite(buffer, bytesToWrite); //throw FileError
-        notifyIoDiv(bytesWritten); //throw X
-        return bytesWritten;
-    },
-    fileOut.getBlockSize() /*throw FileError*/); //throw FileError, X
+        //Linux: benefit of application-level prefetching yet to be demonstrated. Until then, keep it simple:
 
-    //possible improvement: copy_file_range() performs an in-kernel copy: https://github.com/coreutils/coreutils/blob/17479ef60c8edbd2fe8664e31a7f69704f0cd221/src/copy.c#L342
+        //command line tool "cp": https://github.com/coreutils/coreutils/blob/master/src/cp.c
+        //possible improvement? copy_file_range() performs an in-kernel copy: https://github.com/coreutils/coreutils/blob/17479ef60c8edbd2fe8664e31a7f69704f0cd221/src/copy.c#L342
+        unbufferedStreamCopy([&](void* buffer, size_t bytesToRead)
+        {
+            const size_t bytesRead = fileIn.tryRead(buffer, bytesToRead); //throw FileError, (ErrorFileLocked)
+            notifyIoDiv(bytesRead); //throw X
+            return bytesRead;
+        },
+                             blockSizeIn,
+
+                             [&](const void* buffer, size_t bytesToWrite)
+        {
+            const size_t bytesWritten = fileOut.tryWrite(buffer, bytesToWrite); //throw FileError
+            notifyIoDiv(bytesWritten); //throw X
+            return bytesWritten;
+        },
+                             blockSizeOut); //throw FileError, X
 
 #if 0
     //clean file system cache: needed at all? no user complaints at all so far!!!
@@ -740,7 +746,6 @@ FileCopyResult zen::copyNewFile(const Zstring& sourceFile, const Zstring& target
     if (::posix_fadvise(fileOut.getHandle(), 0 /*offset*/, 0 /*len*/, POSIX_FADV_DONTNEED) != 0) //"len == 0" means "end of the file"
         THROW_LAST_FILE_ERROR(replaceCpy(_("Cannot write file %x."), L"%x", fmtPath(targetFile)), "posix_fadvise(POSIX_FADV_DONTNEED)");
 #endif
-
 
     const auto targetFileIdx = fileOut.getStatBuffered().st_ino; //throw FileError
 

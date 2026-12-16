@@ -174,15 +174,15 @@ std::vector<TranslationInfo> loadTranslations(const Zstring& zipPath) //throw Fi
             assert(lngInfo && lngInfo->CanonicalName == utfTo<wxString>(lngHeader.locale));
             if (lngInfo)
                 translations.push_back(
-            {
-                .languageID     = static_cast<wxLanguage>(lngInfo->Language),
-                .locale         = lngHeader.locale,
-                .languageName   = utfTo<std::wstring>(lngHeader.languageName),
-                .translatorName = utfTo<std::wstring>(lngHeader.translatorName),
-                .languageFlag   = lngHeader.flagFile,
-                .lngFileName    = filePath,
-                .lngStream      = std::move(stream),
-            });
+                {
+                    .languageID     = static_cast<wxLanguage>(lngInfo->Language),
+                    .locale         = lngHeader.locale,
+                    .languageName   = utfTo<std::wstring>(lngHeader.languageName),
+                    .translatorName = utfTo<std::wstring>(lngHeader.translatorName),
+                    .languageFlag   = lngHeader.flagFile,
+                    .lngFileName    = filePath,
+                    .lngStream      = std::move(stream),
+                });
         }
         catch (const lng::ParsingError& e)
         {

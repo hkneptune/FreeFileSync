@@ -346,7 +346,7 @@ void SparseCurveData::getPoints(double minX, double maxX, const wxSize& areaSize
     if (pixelWidth <= 0) return;
     const ConvertCoord cvrtX(minX, maxX, pixelWidth - 1); //map [minX, maxX] to [0, pixelWidth - 1]
     const std::pair<double, double> rangeX = getRangeX();
-     
+
     auto addPoint = [&](const CurvePoint& pt)
     {
         if (!points.empty())
@@ -764,7 +764,7 @@ void Graph2D::render(wxDC& dc) const
                 ZEN_ON_SCOPE_EXIT(dc.DestroyClippingRegion());
 
                 for (size_t index = 0; index != curves_.size(); ++index)
-                {                    
+                {
                     const CurveAttributes& attr = curves_[index].second;
                     dc.SetPen({attr.color, attr.lineWidth});
 

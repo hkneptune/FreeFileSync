@@ -538,7 +538,7 @@ void replaceAsciiNoCase(S& str, const T& oldTerm, const U& newTerm)
 {
     using CharType = GetCharTypeT<S>;
     impl::replace(str, oldTerm, newTerm,
-    [](CharType charL, CharType charR) { return asciiToLower(charL) == asciiToLower(charR); });
+                  [](CharType charL, CharType charR) { return asciiToLower(charL) == asciiToLower(charR); });
 }
 
 

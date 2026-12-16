@@ -104,7 +104,7 @@ bool operator==(const HttpSessionId& lhs, const HttpSessionId& rhs) { return equ
 }
 
 //exactly the type of case insensitive comparison we need for server names!
-//https://docs.microsoft.com/en-us/windows/win32/api/ws2tcpip/nf-ws2tcpip-getaddrinfow#IDNs
+//https://learn.microsoft.com/en-us/windows/win32/api/ws2tcpip/nf-ws2tcpip-getaddrinfow#IDNs
 template<> struct std::hash<HttpSessionId> { size_t operator()(const HttpSessionId& sessionId) const { return StringHashAsciiNoCase()(sessionId.server); } };
 
 
@@ -213,9 +213,11 @@ public:
         if (!httpSession)
             httpSession = std::make_unique<HttpInitSession>(sessionId.server, caCertFilePath_); //throw SysError
 
-        ZEN_ON_SCOPE_EXIT(
+        ZEN_ON_SCOPE_EXIT
+        (
             if (isHealthy(httpSession->session)) //thread that created the "!isHealthy()" session is responsible for clean up (avoid hitting server connection limits!)
-        sessionCache.access([&](HttpSessionManager::HttpSessionCache& sessions) { sessions.push_back(std::move(httpSession)); }); );
+                sessionCache.access([&](HttpSessionManager::HttpSessionCache& sessions) { sessions.push_back(std::move(httpSession)); });
+        );
 
         useHttpSession(httpSession->session); //throw X
     }
@@ -383,7 +385,7 @@ GdriveUser getGdriveUser(const GdriveAccess& access) //throw SysError
     });
     std::string response;
     gdriveHttpsRequest("/drive/v3/about?" + queryParams, {} /*extraHeaders*/, {} /*extraOptions*/,
-    [&](std::span<const char> buf) { response.append(buf.data(), buf.size()); }, nullptr /*readRequest*/, nullptr /*receiveHeader*/, access); //throw SysError
+                       [&](std::span<const char> buf) { response.append(buf.data(), buf.size()); }, nullptr /*readRequest*/, nullptr /*receiveHeader*/, access); //throw SysError
 
     JsonValue jresponse;
     try { jresponse = parseJson(response); }
@@ -435,8 +437,8 @@ GdriveAccessInfo gdriveExchangeAuthCode(const GdriveAuthCode& authCode, int time
     });
     std::string response;
     googleHttpsRequest(Zstr("oauth2.googleapis.com"), "/token", {} /*extraHeaders*/, {{CURLOPT_POSTFIELDS, postBuf.c_str()}},
-    [&](std::span<const char> buf) { response.append(buf.data(), buf.size()); },
-    nullptr /*readRequest*/, nullptr /*receiveHeader*/, timeoutSec); //throw SysError
+                       [&](std::span<const char> buf) { response.append(buf.data(), buf.size()); },
+                       nullptr /*readRequest*/, nullptr /*receiveHeader*/, timeoutSec); //throw SysError
 
     JsonValue jresponse;
     try { jresponse = parseJson(response); }
@@ -460,8 +462,8 @@ GdriveAccessInfo gdriveAuthorizeAccess(const std::string& gdriveLoginHint, const
     const addrinfo hints
     {
         .ai_flags =
-        AI_ADDRCONFIG | //no such issue on Linux: https://bugs.chromium.org/p/chromium/issues/detail?id=5234
-        AI_PASSIVE, //the returned socket addresses will be suitable for bind(2)ing a socket that will accept(2) connections.
+            AI_ADDRCONFIG | //no such issue on Linux: https://bugs.chromium.org/p/chromium/issues/detail?id=5234
+            AI_PASSIVE, //the returned socket addresses will be suitable for bind(2)ing a socket that will accept(2) connections.
         .ai_family   = AF_UNSPEC, //don't care if AF_INET or AF_INET6
         .ai_socktype = SOCK_STREAM, //we *do* care about this one!
     };
@@ -712,8 +714,8 @@ GdriveAccessToken gdriveRefreshAccess(const std::string& refreshToken, int timeo
     });
     std::string response;
     googleHttpsRequest(Zstr("oauth2.googleapis.com"), "/token", {} /*extraHeaders*/, {{CURLOPT_POSTFIELDS, postBuf.c_str()}},
-    [&](std::span<const char> buf) { response.append(buf.data(), buf.size()); },
-    nullptr /*readRequest*/, nullptr /*receiveHeader*/, timeoutSec); //throw SysError
+                       [&](std::span<const char> buf) { response.append(buf.data(), buf.size()); },
+                       nullptr /*readRequest*/, nullptr /*receiveHeader*/, timeoutSec); //throw SysError
 
     JsonValue jresponse;
     try { jresponse = parseJson(response); }
@@ -734,8 +736,8 @@ void gdriveRevokeAccess(const GdriveAccess& access) //throw SysError
     std::string response;
     const HttpSession::Result httpResult = googleHttpsRequest(Zstr("oauth2.googleapis.com"), "/revoke?token=" + access.token,
     {"Content-Type: application/x-www-form-urlencoded"}, {{ CURLOPT_POSTFIELDS, ""}},
-    [&](std::span<const char> buf) { response.append(buf.data(), buf.size()); },
-    nullptr /*readRequest*/, nullptr /*receiveHeader*/, access.timeoutSec); //throw SysError
+                                                              [&](std::span<const char> buf) { response.append(buf.data(), buf.size()); },
+                                                              nullptr /*readRequest*/, nullptr /*receiveHeader*/, access.timeoutSec); //throw SysError
 
     if (httpResult.statusCode != 200)
         throw SysError(formatGdriveErrorRaw(response));
@@ -747,8 +749,8 @@ int64_t gdriveGetMyDriveFreeSpace(const GdriveAccess& access) //throw SysError
     //https://developers.google.com/drive/api/v3/reference/about
     std::string response;
     gdriveHttpsRequest("/drive/v3/about?fields=storageQuota", {} /*extraHeaders*/, {} /*extraOptions*/,
-    [&](std::span<const char> buf) { response.append(buf.data(), buf.size()); },
-    nullptr /*readRequest*/, nullptr /*receiveHeader*/, access); //throw SysError
+                       [&](std::span<const char> buf) { response.append(buf.data(), buf.size()); },
+                       nullptr /*readRequest*/, nullptr /*receiveHeader*/, access); //throw SysError
 
     JsonValue jresponse;
     try { jresponse = parseJson(response); }
@@ -785,8 +787,8 @@ std::string /*itemId*/ getMyDriveId(const GdriveAccess& access) //throw SysError
     });
     std::string response;
     gdriveHttpsRequest("/drive/v3/files/root?" + queryParams, {} /*extraHeaders*/, {} /*extraOptions*/,
-    [&](std::span<const char> buf) { response.append(buf.data(), buf.size()); },
-    nullptr /*readRequest*/, nullptr /*receiveHeader*/, access); //throw SysError
+                       [&](std::span<const char> buf) { response.append(buf.data(), buf.size()); },
+                       nullptr /*readRequest*/, nullptr /*receiveHeader*/, access); //throw SysError
 
     JsonValue jresponse;
     try { jresponse = parseJson(response); }
@@ -823,8 +825,8 @@ std::vector<DriveDetails> getSharedDrives(const GdriveAccess& access) //throw Sy
 
             std::string response;
             gdriveHttpsRequest("/drive/v3/drives?" + queryParams, {} /*extraHeaders*/, {} /*extraOptions*/,
-            [&](std::span<const char> buf) { response.append(buf.data(), buf.size()); },
-            nullptr /*readRequest*/, nullptr /*receiveHeader*/, access); //throw SysError
+                               [&](std::span<const char> buf) { response.append(buf.data(), buf.size()); },
+                               nullptr /*readRequest*/, nullptr /*receiveHeader*/, access); //throw SysError
 
             JsonValue jresponse;
             try { jresponse = parseJson(response); }
@@ -880,8 +882,8 @@ std::vector<StarredFolderDetails> getStarredFolders(const GdriveAccess& access) 
 
             std::string response;
             gdriveHttpsRequest("/drive/v3/files?" + queryParams, {} /*extraHeaders*/, {} /*extraOptions*/,
-            [&](std::span<const char> buf) { response.append(buf.data(), buf.size()); },
-            nullptr /*readRequest*/, nullptr /*receiveHeader*/, access); //throw SysError
+                               [&](std::span<const char> buf) { response.append(buf.data(), buf.size()); },
+                               nullptr /*readRequest*/, nullptr /*receiveHeader*/, access); //throw SysError
 
             JsonValue jresponse;
             try { jresponse = parseJson(response); }
@@ -1010,8 +1012,8 @@ GdriveItemDetails getItemDetails(const std::string& itemId, const GdriveAccess& 
     });
     std::string response;
     gdriveHttpsRequest("/drive/v3/files/" + itemId + '?' + queryParams, {} /*extraHeaders*/, {} /*extraOptions*/,
-    [&](std::span<const char> buf) { response.append(buf.data(), buf.size()); },
-    nullptr /*readRequest*/, nullptr /*receiveHeader*/, access); //throw SysError
+                       [&](std::span<const char> buf) { response.append(buf.data(), buf.size()); },
+                       nullptr /*readRequest*/, nullptr /*receiveHeader*/, access); //throw SysError
     try
     {
         const JsonValue jvalue = parseJson(response); //throw JsonParsingError
@@ -1057,8 +1059,8 @@ std::vector<GdriveItem> readFolderContent(const std::string& folderId, const Gdr
 
             std::string response;
             gdriveHttpsRequest("/drive/v3/files?" + queryParams, {} /*extraHeaders*/, {} /*extraOptions*/,
-            [&](std::span<const char> buf) { response.append(buf.data(), buf.size()); },
-            nullptr /*readRequest*/, nullptr /*receiveHeader*/, access); //throw SysError
+                               [&](std::span<const char> buf) { response.append(buf.data(), buf.size()); },
+                               nullptr /*readRequest*/, nullptr /*receiveHeader*/, access); //throw SysError
 
             JsonValue jresponse;
             try { jresponse = parseJson(response); }
@@ -1128,8 +1130,8 @@ ChangesDelta getChangesDelta(const std::string& sharedDriveId /*empty for "My Dr
 
         std::string response;
         gdriveHttpsRequest("/drive/v3/changes?" + queryParams, {} /*extraHeaders*/, {} /*extraOptions*/,
-        [&](std::span<const char> buf) { response.append(buf.data(), buf.size()); },
-        nullptr /*readRequest*/, nullptr /*receiveHeader*/, access); //throw SysError
+                           [&](std::span<const char> buf) { response.append(buf.data(), buf.size()); },
+                           nullptr /*readRequest*/, nullptr /*receiveHeader*/, access); //throw SysError
 
         JsonValue jresponse;
         try { jresponse = parseJson(response); }
@@ -1222,8 +1224,8 @@ std::string /*startPageToken*/ getChangesCurrentToken(const std::string& sharedD
 
     std::string response;
     gdriveHttpsRequest("/drive/v3/changes/startPageToken?" + queryParams, {} /*extraHeaders*/, {} /*extraOptions*/,
-    [&](std::span<const char> buf) { response.append(buf.data(), buf.size()); },
-    nullptr /*readRequest*/, nullptr /*receiveHeader*/, access); //throw SysError
+                       [&](std::span<const char> buf) { response.append(buf.data(), buf.size()); },
+                       nullptr /*readRequest*/, nullptr /*receiveHeader*/, access); //throw SysError
 
     JsonValue jresponse;
     try { jresponse = parseJson(response); }
@@ -1249,7 +1251,7 @@ void gdriveDeleteItem(const std::string& itemId, const GdriveAccess& access) //t
     std::string response;
     const HttpSession::Result httpResult = gdriveHttpsRequest("/drive/v3/files/" + itemId + '?' + queryParams,
     {} /*extraHeaders*/, {{CURLOPT_CUSTOMREQUEST, "DELETE"}}, [&](std::span<const char> buf) { response.append(buf.data(), buf.size()); },
-    nullptr /*readRequest*/, nullptr /*receiveHeader*/, access); //throw SysError
+                                                              nullptr /*readRequest*/, nullptr /*receiveHeader*/, access); //throw SysError
 
     if (response.empty() && httpResult.statusCode == 204)
         return; //"If successful, this method returns an empty response body"
@@ -1271,7 +1273,7 @@ void gdriveUnlinkParent(const std::string& itemId, const std::string& parentId, 
     std::string response;
     const HttpSession::Result httpResult = gdriveHttpsRequest("/drive/v3/files/" + itemId + '?' + queryParams,
     {"Content-Type: application/json; charset=UTF-8"}, {{CURLOPT_CUSTOMREQUEST, "PATCH"}, { CURLOPT_POSTFIELDS, "{}"}},
-    [&](std::span<const char> buf) { response.append(buf.data(), buf.size()); }, nullptr /*readRequest*/, nullptr /*receiveHeader*/, access); //throw SysError
+                                                              [&](std::span<const char> buf) { response.append(buf.data(), buf.size()); }, nullptr /*readRequest*/, nullptr /*receiveHeader*/, access); //throw SysError
 
     if (response.empty() && httpResult.statusCode == 204)
         return; //removing last parent of item not owned by us returns "204 No Content" (instead of 200 + file body)
@@ -1288,8 +1290,8 @@ void gdriveUnlinkParent(const std::string& itemId, const std::string& parentId, 
     if (parents) //when last parent is removed, Google does NOT return the parents array (not even an empty one!)
         if (parents->type != JsonValue::Type::array ||
             std::any_of(parents->arrayVal.begin(), parents->arrayVal.end(),
-        [&](const JsonValue& jval) { return jval.type == JsonValue::Type::string && jval.primVal == parentId; }))
-    throw SysError(L"gdriveUnlinkParent: Google Drive internal failure"); //user should never see this...
+                        [&](const JsonValue& jval) { return jval.type == JsonValue::Type::string && jval.primVal == parentId; }))
+            throw SysError(L"gdriveUnlinkParent: Google Drive internal failure"); //user should never see this...
 }
 
 
@@ -1308,7 +1310,7 @@ void gdriveMoveToTrash(const std::string& itemId, const GdriveAccess& access) //
     std::string response;
     gdriveHttpsRequest("/drive/v3/files/" + itemId + '?' + queryParams,
     {"Content-Type: application/json; charset=UTF-8"}, {{CURLOPT_CUSTOMREQUEST, "PATCH"}, {CURLOPT_POSTFIELDS, postBuf.c_str()}},
-    [&](std::span<const char> buf) { response.append(buf.data(), buf.size()); }, nullptr /*readRequest*/, nullptr /*receiveHeader*/, access); //throw SysError
+                       [&](std::span<const char> buf) { response.append(buf.data(), buf.size()); }, nullptr /*readRequest*/, nullptr /*receiveHeader*/, access); //throw SysError
 
     JsonValue jresponse;
     try { jresponse = parseJson(response); /*throw JsonParsingError*/ }
@@ -1338,7 +1340,7 @@ std::string /*folderId*/ gdriveCreateFolderPlain(const Zstring& folderName, cons
     std::string response;
     gdriveHttpsRequest("/drive/v3/files?" + queryParams,
     {"Content-Type: application/json; charset=UTF-8"}, {{CURLOPT_POSTFIELDS, postBuf.c_str()}},
-    [&](std::span<const char> buf) { response.append(buf.data(), buf.size()); }, nullptr /*readRequest*/, nullptr /*receiveHeader*/, access); //throw SysError
+                       [&](std::span<const char> buf) { response.append(buf.data(), buf.size()); }, nullptr /*readRequest*/, nullptr /*receiveHeader*/, access); //throw SysError
 
     JsonValue jresponse;
     try { jresponse = parseJson(response); }
@@ -1375,7 +1377,7 @@ std::string /*shortcutId*/ gdriveCreateShortcutPlain(const Zstring& shortcutName
     std::string response;
     gdriveHttpsRequest("/drive/v3/files?" + queryParams, {"Content-Type: application/json; charset=UTF-8"},
     {{CURLOPT_POSTFIELDS, postBuf.c_str()}}, [&](std::span<const char> buf) { response.append(buf.data(), buf.size()); },
-    nullptr /*readRequest*/, nullptr /*receiveHeader*/, access); //throw SysError
+                       nullptr /*readRequest*/, nullptr /*receiveHeader*/, access); //throw SysError
 
     JsonValue jresponse;
     try { jresponse = parseJson(response); }
@@ -1415,8 +1417,8 @@ std::string /*fileId*/ gdriveCopyFile(const std::string& fileId, const std::stri
     std::string response;
     gdriveHttpsRequest("/drive/v3/files/" + fileId + "/copy?" + queryParams,
     {"Content-Type: application/json; charset=UTF-8"}, {{CURLOPT_POSTFIELDS, postBuf.c_str()}},
-    [&](std::span<const char> buf) { response.append(buf.data(), buf.size()); },
-    nullptr /*readRequest*/, nullptr /*receiveHeader*/, access); //throw SysError
+                       [&](std::span<const char> buf) { response.append(buf.data(), buf.size()); },
+                       nullptr /*readRequest*/, nullptr /*receiveHeader*/, access); //throw SysError
 
     JsonValue jresponse;
     try { jresponse = parseJson(response); /*throw JsonParsingError*/ }
@@ -1444,10 +1446,10 @@ void gdriveMoveAndRenameItem(const std::string& itemId, const std::string& paren
 
     if (parentIdFrom != parentIdTo)
         queryParams += '&' + xWwwFormUrlEncode(
-    {
-        {"removeParents", parentIdFrom},
-        {"addParents",    parentIdTo},
-    });
+        {
+            {"removeParents", parentIdFrom},
+            {"addParents",    parentIdTo},
+        });
 
     //more Google Drive peculiarities: changing the file name changes modifiedTime!!! => workaround:
 
@@ -1464,8 +1466,8 @@ void gdriveMoveAndRenameItem(const std::string& itemId, const std::string& paren
     std::string response;
     gdriveHttpsRequest("/drive/v3/files/" + itemId + '?' + queryParams,
     {"Content-Type: application/json; charset=UTF-8"}, {{CURLOPT_CUSTOMREQUEST, "PATCH"}, {CURLOPT_POSTFIELDS, postBuf.c_str()}},
-    [&](std::span<const char> buf) { response.append(buf.data(), buf.size()); },
-    nullptr /*readRequest*/, nullptr /*receiveHeader*/, access); //throw SysError
+                       [&](std::span<const char> buf) { response.append(buf.data(), buf.size()); },
+                       nullptr /*readRequest*/, nullptr /*receiveHeader*/, access); //throw SysError
 
     JsonValue jresponse;
     try { jresponse = parseJson(response); /*throw JsonParsingError*/ }
@@ -1478,8 +1480,8 @@ void gdriveMoveAndRenameItem(const std::string& itemId, const std::string& paren
         throw SysError(formatGdriveErrorRaw(response));
 
     if (!std::any_of(parents->arrayVal.begin(), parents->arrayVal.end(),
-    [&](const JsonValue& jval) { return jval.type == JsonValue::Type::string && jval.primVal == parentIdTo; }))
-    throw SysError(formatSystemError("gdriveMoveAndRenameItem", L"", L"Google Drive internal failure.")); //user should never see this...
+                     [&](const JsonValue& jval) { return jval.type == JsonValue::Type::string && jval.primVal == parentIdTo; }))
+        throw SysError(formatSystemError("gdriveMoveAndRenameItem", L"", L"Google Drive internal failure.")); //user should never see this...
 }
 
 
@@ -1502,8 +1504,8 @@ void setModTime(const std::string& itemId, time_t modTime, const GdriveAccess& a
     std::string response;
     gdriveHttpsRequest("/drive/v3/files/" + itemId + '?' + queryParams,
     {"Content-Type: application/json; charset=UTF-8"}, {{CURLOPT_CUSTOMREQUEST, "PATCH"}, {CURLOPT_POSTFIELDS, postBuf.c_str()}},
-    [&](std::span<const char> buf) { response.append(buf.data(), buf.size()); },
-    nullptr /*readRequest*/, nullptr /*receiveHeader*/, access); //throw SysError
+                       [&](std::span<const char> buf) { response.append(buf.data(), buf.size()); },
+                       nullptr /*readRequest*/, nullptr /*receiveHeader*/, access); //throw SysError
 
     JsonValue jresponse;
     try { jresponse = parseJson(response); /*throw JsonParsingError*/ }
@@ -1625,8 +1627,8 @@ std::string /*itemId*/ gdriveUploadSmallFile(const Zstring& fileName, const std:
                                     "Content-Type: application/json; charset=UTF-8" "\r\n"
                                     /**/                                            "\r\n" +
                                     metaDataBuf +                                   "\r\n"
-                                                    "--" + boundaryString +                         "\r\n"
-                                                    "Content-Type: application/octet-stream"        "\r\n"
+                                    "--" + boundaryString +                         "\r\n"
+                                    "Content-Type: application/octet-stream"        "\r\n"
                                     /**/                                            "\r\n";
 
     const std::string postBufTail = "\r\n--" + boundaryString + "--";
@@ -1683,8 +1685,8 @@ TODO:
         "Content-Length: " + numberTo<std::string>(postBufHead.size() + streamSize + postBufTail.size())
     },
     {{CURLOPT_POST, 1}}, //otherwise HttpSession::perform() will PUT
-    [&](std::span<const char> buf) { response.append(buf.data(), buf.size()); },
-    readMultipartBlock, nullptr /*receiveHeader*/, access); //throw SysError, X
+                                                              [&](std::span<const char> buf) { response.append(buf.data(), buf.size()); },
+                                                              readMultipartBlock, nullptr /*receiveHeader*/, access); //throw SysError, X
 
     JsonValue jresponse;
     try { jresponse = parseJson(response); }
@@ -1746,8 +1748,8 @@ std::string /*itemId*/ gdriveUploadFile(const Zstring& fileName, const std::stri
         std::string response;
         const HttpSession::Result httpResult = gdriveHttpsRequest("/upload/drive/v3/files?" + queryParams,
         {"Content-Type: application/json; charset=UTF-8"}, {{CURLOPT_POSTFIELDS, postBuf.c_str()}},
-        [&](std::span<const char> buf) { response.append(buf.data(), buf.size()); },
-        nullptr /*readRequest*/, onHeaderData, access); //throw SysError
+                                                                  [&](std::span<const char> buf) { response.append(buf.data(), buf.size()); },
+                                                                  nullptr /*readRequest*/, onHeaderData, access); //throw SysError
 
         if (httpResult.statusCode != 200)
             throw SysError(formatGdriveErrorRaw(response));
@@ -1767,8 +1769,8 @@ std::string /*itemId*/ gdriveUploadFile(const Zstring& fileName, const std::stri
 
     std::string response; //don't need "Authorization: Bearer":
     googleHttpsRequest(GOOGLE_REST_API_SERVER, uploadUrlRelative, { "Content-Encoding: gzip" }, {} /*extraOptions*/,
-    [&](std::span<const char> buf) { response.append(buf.data(), buf.size()); }, readRequest,
-    nullptr /*receiveHeader*/, access.timeoutSec); //throw SysError, X
+                       [&](std::span<const char> buf) { response.append(buf.data(), buf.size()); }, readRequest,
+                       nullptr /*receiveHeader*/, access.timeoutSec); //throw SysError, X
 
     JsonValue jresponse;
     try { jresponse = parseJson(response); }
@@ -2585,15 +2587,15 @@ public:
             //access each session outside the globalSessions_ lock!
             for (Protected<SessionHolder>* protectedSession : protectedSessions)
                 protectedSession->access([&](SessionHolder& holder)
-            {
-                if (holder.session)
-                    try
-                    {
-                        const Zstring dbFilePath = getDbFilePath(holder.session->accessBuf.ref().getUserEmail());
-                        saveSession(dbFilePath, *holder.session); //throw FileError
-                    }
-                    catch (FileError&) { if (!firstError) firstError = std::current_exception(); }
-            });
+                {
+                    if (holder.session)
+                        try
+                        {
+                            const Zstring dbFilePath = getDbFilePath(holder.session->accessBuf.ref().getUserEmail());
+                            saveSession(dbFilePath, *holder.session); //throw FileError
+                        }
+                        catch (FileError&) { if (!firstError) firstError = std::current_exception(); }
+                });
 
             if (firstError)
                 std::rethrow_exception(firstError); //throw FileError
@@ -2671,18 +2673,18 @@ public:
         //access each session outside the globalSessions_ lock!
         for (Protected<SessionHolder>* protectedSession : protectedSessions)
             protectedSession->access([&](SessionHolder& holder)
-        {
-            if (holder.session)
-                emails.push_back(holder.session->accessBuf.ref().getUserEmail());
-        });
+            {
+                if (holder.session)
+                    emails.push_back(holder.session->accessBuf.ref().getUserEmail());
+            });
 
         //also include available, but not-yet-loaded sessions
         try
         {
             traverseFolder(configDirPath_,
-            [&](const    FileInfo& fi) { if (endsWith(fi.itemName, Zstr(".db"))) emails.push_back(utfTo<std::string>(beforeLast(fi.itemName, Zstr('.'), IfNotFoundReturn::none))); },
-            [&](const  FolderInfo& fi) {},
-            [&](const SymlinkInfo& si) {}); //throw FileError
+                           [&](const    FileInfo& fi) { if (endsWith(fi.itemName, Zstr(".db"))) emails.push_back(utfTo<std::string>(beforeLast(fi.itemName, Zstr('.'), IfNotFoundReturn::none))); },
+                           [&](const  FolderInfo& fi) {},
+                           [&](const SymlinkInfo& si) {}); //throw FileError
         }
         catch (FileError&)
         {
@@ -3036,10 +3038,10 @@ private:
 
                             GdriveItemDetails targetDetails = {};
                             if (!tryReportingItemError([&] //throw X
-                        {
-                            targetDetails = GetShortcutTargetDetails({gdriveLogin_, afsItemPath}, item.details)().target; //throw FileError
+                            {
+                                targetDetails = GetShortcutTargetDetails({gdriveLogin_, afsItemPath}, item.details)().target; //throw FileError
                             }, cb, itemName))
-                            continue;
+                                continue;
 
                             if (targetDetails.type == GdriveItemType::folder)
                             {

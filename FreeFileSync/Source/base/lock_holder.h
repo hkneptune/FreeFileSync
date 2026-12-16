@@ -28,8 +28,8 @@ public:
             {
                 //lock file creation is synchronous and may block noticeably for slow devices (USB sticks, mapped cloud storage)
                 lockHolder_.emplace_back(folderPath,
-                [&](std::wstring&& msg) { pcb.updateStatus(std::move(msg)); /*throw X*/ },
-                UI_UPDATE_INTERVAL / 2); //throw FileError
+                                         [&](std::wstring&& msg) { pcb.updateStatus(std::move(msg)); /*throw X*/ },
+                                         UI_UPDATE_INTERVAL / 2); //throw FileError
             }
             catch (const FileError& e) { failedLocks.emplace_back(folderPath, e); }
 

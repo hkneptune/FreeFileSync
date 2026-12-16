@@ -129,8 +129,8 @@ SyncOperation getIsolatedSyncOperation(const FileSystemObject& fsObj,
         }
         throw std::logic_error(std::string(__FILE__) + '[' + numberTo<std::string>(__LINE__) + "] Contract violation!");
     },
-    //--------------------------------------------------------------
-    [&](const FilePair& file) //see FilePair::getCategory()
+                  //--------------------------------------------------------------
+                  [&](const FilePair& file) //see FilePair::getCategory()
     {
         if (file.getContentCategory() == FileContentCategory::equal && file.hasEquivalentItemNames()) //a.k.a. FILE_EQUAL
         {
@@ -171,8 +171,8 @@ SyncOperation getIsolatedSyncOperation(const FileSystemObject& fsObj,
         }
         throw std::logic_error(std::string(__FILE__) + '[' + numberTo<std::string>(__LINE__) + "] Contract violation!");
     },
-    //--------------------------------------------------------------
-    [&](const SymlinkPair& symlink) //see SymlinkPair::getCategory()
+                  //--------------------------------------------------------------
+                  [&](const SymlinkPair& symlink) //see SymlinkPair::getCategory()
     {
         if (symlink.getContentCategory() == FileContentCategory::equal && symlink.hasEquivalentItemNames()) //a.k.a. SYMLINK_EQUAL
         {
@@ -275,45 +275,45 @@ SyncOperation FolderPair::getSyncOperation() const
                     //1. if at least one child-element is to be created, make sure parent folder is created also
                     //note: this automatically fulfills "create parent folders even if excluded"
                     if (hasDirectChild(*this, [](const FileSystemObject& fsObj)
-                {
-                    assert(!fsObj.isPairEmpty() || fsObj.getSyncOperation() == SO_DO_NOTHING);
+                    {
+                        assert(!fsObj.isPairEmpty() || fsObj.getSyncOperation() == SO_DO_NOTHING);
                         const SyncOperation op = fsObj.getSyncOperation();
                         return op == SO_CREATE_LEFT ||
                                op == SO_MOVE_LEFT_TO;
                     }))
-                    syncOpBuffered_ = SO_CREATE_LEFT;
+                        syncOpBuffered_ = SO_CREATE_LEFT;
                     //2. cancel parent deletion if only a single child is not also scheduled for deletion
                     else if (*syncOpBuffered_ == SO_DELETE_RIGHT &&
                              hasDirectChild(*this, [](const FileSystemObject& fsObj)
-                {
-                    if (fsObj.isPairEmpty())
+                    {
+                        if (fsObj.isPairEmpty())
                             return false; //fsObj may already be empty because it once contained a "move source"
                         const SyncOperation op = fsObj.getSyncOperation();
                         return op != SO_DELETE_RIGHT &&
                                op != SO_MOVE_RIGHT_FROM;
                     }))
-                    syncOpBuffered_ = SO_DO_NOTHING;
+                        syncOpBuffered_ = SO_DO_NOTHING;
                 }
                 else if (isEmpty<SelectSide::right>())
                 {
                     if (hasDirectChild(*this, [](const FileSystemObject& fsObj)
-                {
-                    assert(!fsObj.isPairEmpty() || fsObj.getSyncOperation() == SO_DO_NOTHING);
+                    {
+                        assert(!fsObj.isPairEmpty() || fsObj.getSyncOperation() == SO_DO_NOTHING);
                         const SyncOperation op = fsObj.getSyncOperation();
                         return  op == SO_CREATE_RIGHT ||
                                 op == SO_MOVE_RIGHT_TO;
                     }))
-                    syncOpBuffered_ = SO_CREATE_RIGHT;
+                        syncOpBuffered_ = SO_CREATE_RIGHT;
                     else if (*syncOpBuffered_ == SO_DELETE_LEFT &&
                              hasDirectChild(*this, [](const FileSystemObject& fsObj)
-                {
-                    if (fsObj.isPairEmpty())
+                    {
+                        if (fsObj.isPairEmpty())
                             return false;
                         const SyncOperation op = fsObj.getSyncOperation();
                         return op != SO_DELETE_LEFT &&
                                op != SO_MOVE_LEFT_FROM;
                     }))
-                    syncOpBuffered_ = SO_DO_NOTHING;
+                        syncOpBuffered_ = SO_DO_NOTHING;
                 }
                 break;
         }
@@ -424,8 +424,8 @@ std::wstring fff::getCategoryDescription(const FileSystemObject& fsObj)
             return L'\n' + fmtPath(fsObj.getItemName<SelectSide::left>());
         else
             return std::wstring(L"\n") +
-            fmtPath(fsObj.getItemName<SelectSide::left >()) + L' ' + arrowLeft + L'\n' +
-            fmtPath(fsObj.getItemName<SelectSide::right>()) + L' ' + arrowRight;
+                   fmtPath(fsObj.getItemName<SelectSide::left >()) + L' ' + arrowLeft + L'\n' +
+                   fmtPath(fsObj.getItemName<SelectSide::right>()) + L' ' + arrowRight;
     }();
 
     if (const Zstringc descr = fsObj.getCategoryCustomDescription();
@@ -448,13 +448,13 @@ std::wstring fff::getCategoryDescription(const FileSystemObject& fsObj)
             std::wstring descr = getCategoryDescription(cmpRes);
 
             visitFSObject(fsObj, [](const FolderPair& folder) {},
-            [&](const FilePair& file)
+                          [&](const FilePair& file)
             {
                 descr += std::wstring(L"\n") +
                          formatUtcToLocalTime(file.getLastWriteTime<SelectSide::left >()) + L' ' + arrowLeft + L'\n' +
                          formatUtcToLocalTime(file.getLastWriteTime<SelectSide::right>()) + L' ' + arrowRight ;
             },
-            [&](const SymlinkPair& symlink)
+                          [&](const SymlinkPair& symlink)
             {
                 descr += std::wstring(L"\n") +
                          formatUtcToLocalTime(symlink.getLastWriteTime<SelectSide::left >()) + L' ' + arrowLeft + L'\n' +
@@ -538,8 +538,8 @@ std::wstring fff::getSyncOpDescription(const FileSystemObject& fsObj)
         }
         else
             return  L'\n' +
-            fmtPath(itemNameNew) + L' ' + arrowLeft + L'\n' +
-            fmtPath(itemNameOld) + L' ' + arrowRight;
+                    fmtPath(itemNameNew) + L' ' + arrowLeft + L'\n' +
+                    fmtPath(itemNameOld) + L' ' + arrowRight;
     };
 
     switch (op)

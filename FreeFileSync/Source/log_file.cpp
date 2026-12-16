@@ -262,7 +262,7 @@ std::string generateLogHeaderHtml(const ProcessSummary& s, const ErrorLog& log, 
         case TaskResult::success: resultsStatusImage = "result-succes.png"; break;
         case TaskResult::warning: resultsStatusImage = "result-warning.png"; break;
         case TaskResult::error:
-        case TaskResult::cancelled:         resultsStatusImage = "result-error.png"; break;
+        case TaskResult::cancelled: resultsStatusImage = "result-error.png"; break;
     }
     output += R"(
     <div style="margin:10px 0; display:inline-block; border-radius:7px; background:#f8f8f8; box-shadow:1px 1px 4px #888; overflow:hidden;">
@@ -466,13 +466,13 @@ void saveNewLogFile(const AbstractPath& logFilePath, //throw FileError, X
     {
         return logFileOut->tryWrite(buffer, bytesToWrite, notifyUnbufferedIO); //throw FileError, X
     },
-    logFileOut->getBlockSize());
+                                   logFileOut->getBlockSize());
 
     try
     {
         streamToLogFile(summary, log, LOG_PREVIEW_MAX, std::numeric_limits<int>::max() /*logItemsMax*/,
                         std::wstring() /*logFilePath -> superfluous*/, logFormat,
-        [&](const std::string& str) { streamOut.write(str.data(), str.size()); } /*throw FileError, X*/); //throw SysError, FileError, X
+                        [&](const std::string& str) { streamOut.write(str.data(), str.size()); } /*throw FileError, X*/); //throw SysError, FileError, X
     }
     catch (const SysError& e)
     {
@@ -537,8 +537,8 @@ std::vector<LogFileInfo> getLogFiles(const AbstractPath& logFolderPath) //throw 
             }
         }
     },
-    nullptr /*onFolder*/, //traverse only one level deep
-    nullptr /*onSymlink*/);
+                        nullptr /*onFolder*/, //traverse only one level deep
+                        nullptr /*onSymlink*/);
 
     return logfiles;
 }

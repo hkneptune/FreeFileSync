@@ -507,8 +507,8 @@ private:
         DisplayType output = DisplayType::normal;
 
         visitFSObject(fsObj, [](const FolderPair& folder) {},
-        [](const FilePair& file) {},
-        [&](const SymlinkPair& symlink) { output = DisplayType::symlink; });
+                      [](const FilePair& file) {},
+                      [&](const SymlinkPair& symlink) { output = DisplayType::symlink; });
 
         return output;
     }
@@ -539,21 +539,21 @@ private:
 
                     case ColumnTypeRim::size:
                         visitFSObject(*fsObj, [&](const FolderPair& folder) { /*value = L'<' + _("Folder") + L'>'; -> redundant!? */ },
-                        [&](const FilePair& file) { value = formatNumber(file.getFileSize<side>()); },
-                        //[&](const FilePair& file) { value = numberTo<std::wstring>(file.getFilePrint<side>()); }, // -> test file id
-                        [&](const SymlinkPair& symlink) { value = L'<' + _("Symlink") + L'>'; });
+                                      [&](const FilePair& file) { value = formatNumber(file.getFileSize<side>()); },
+                                      //[&](const FilePair& file) { value = numberTo<std::wstring>(file.getFilePrint<side>()); }, // -> test file id
+                                      [&](const SymlinkPair& symlink) { value = L'<' + _("Symlink") + L'>'; });
                         break;
 
                     case ColumnTypeRim::date:
                         visitFSObject(*fsObj, [](const FolderPair& folder) {},
-                        [&](const FilePair&       file) { value = formatUtcToLocalTime(file   .getLastWriteTime<side>()); },
-                        [&](const SymlinkPair& symlink) { value = formatUtcToLocalTime(symlink.getLastWriteTime<side>()); });
+                                      [&](const FilePair&       file) { value = formatUtcToLocalTime(file   .getLastWriteTime<side>()); },
+                                      [&](const SymlinkPair& symlink) { value = formatUtcToLocalTime(symlink.getLastWriteTime<side>()); });
                         break;
 
                     case ColumnTypeRim::extension:
                         visitFSObject(*fsObj, [](const FolderPair& folder) {},
-                        [&](const FilePair&       file) { value = utfTo<std::wstring>(getFileExtension(file   .getItemName<side>())); },
-                        [&](const SymlinkPair& symlink) { value = utfTo<std::wstring>(getFileExtension(symlink.getItemName<side>())); });
+                                      [&](const FilePair&       file) { value = utfTo<std::wstring>(getFileExtension(file   .getItemName<side>())); },
+                                      [&](const SymlinkPair& symlink) { value = utfTo<std::wstring>(getFileExtension(symlink.getItemName<side>())); });
                         break;
                 }
                 return value;
@@ -948,11 +948,11 @@ private:
                             {
                                 drawAsLink = folder.isFollowedSymlink<side>();
                             },
-                            [&](const FilePair& file)
+                                          [&](const FilePair& file)
                             {
                                 drawAsLink = file.isFollowedSymlink<side>() || hasLinkExtension(file.getItemName<side>());
                             },
-                            [&](const SymlinkPair& symlink) { drawAsLink = true; });
+                                          [&](const SymlinkPair& symlink) { drawAsLink = true; });
 
                             if (drawAsLink)
                                 drawIcon(getIconManager().getLinkOverlayIcon(), rectIcon, fsObj.isActive());
@@ -968,19 +968,19 @@ private:
                                         //give a faint visual hint about the yet to be created item
                                         {
                                             wxImage placeholderIcon = /*bool isFolder = */ dynamic_cast<const FolderPair*>(&fsObj) ?
-                                                                                           getIconManager().getGenericDirIcon() :
-                                                                                           (iconBuf ? iconBuf->getIconByExtension(fsObj.template getItemName<side>()) : getIconManager().getGenericFileIcon());
+                                                                      getIconManager().getGenericDirIcon() :
+                                                                      (iconBuf ? iconBuf->getIconByExtension(fsObj.template getItemName<side>()) : getIconManager().getGenericFileIcon());
 
                                             drawIcon(placeholderIcon.ConvertToGreyscale(1.0 / 3, 1.0 / 3, 1.0 / 3). //treat all channels equally!
                                                      ConvertToDisabled(), rectIcon, true /*drawActive: [!] e.g. disabled folder, exists left only, but child item is copied*/);
 
                                             bool drawAsLink = false;
                                             visitFSObject(fsObj, [&](const FolderPair& folder) {}, //newly created folder won't be a symlink
-                                            [&](const FilePair& file) //never a symlink, but might be a shell link
+                                                          [&](const FilePair& file) //never a symlink, but might be a shell link
                                             {
                                                 drawAsLink = hasLinkExtension(file.getItemName<side>());
                                             },
-                                            [&](const SymlinkPair& symlink) { drawAsLink = true; });
+                                                          [&](const SymlinkPair& symlink) { drawAsLink = true; });
 
                                             if (drawAsLink)
                                                 drawIcon(getIconManager().getLinkOverlayIcon(), rectIcon, true /*drawActive: [!]*/);
@@ -1307,19 +1307,19 @@ private:
                 toolTip += std::wstring(L"\n") + TAB_SPACE + L'<' + _("Item not existing") + L'>';
             else
                 visitFSObject(*tipObj, [&](const FolderPair& folder)
-            {
-                //toolTip += std::wstring(L"\n") + TAB_SPACE + '<' + _("Folder") + L'>'; -> redundant!?
-            },
-            [&](const FilePair& file)
-            {
-                toolTip += std::wstring(L"\n") + TAB_SPACE + _("Size:") + L' ' + formatFilesizeShort (file.getFileSize     <side>()) +
-                           /**/         L'\n'  + TAB_SPACE + _("Date:") + L' ' + formatUtcToLocalTime(file.getLastWriteTime<side>());
-            },
-            [&](const SymlinkPair& symlink)
-            {
-                toolTip += std::wstring(L"\n") + TAB_SPACE + L'<' + _("Symlink") + L'>' +
-                           /**/         L'\n'  + TAB_SPACE + _("Date:") + L' ' + formatUtcToLocalTime(symlink.getLastWriteTime<side>());
-            });
+                {
+                    //toolTip += std::wstring(L"\n") + TAB_SPACE + '<' + _("Folder") + L'>'; -> redundant!?
+                },
+                              [&](const FilePair& file)
+                {
+                    toolTip += std::wstring(L"\n") + TAB_SPACE + _("Size:") + L' ' + formatFilesizeShort (file.getFileSize     <side>()) +
+                               /**/         L'\n'  + TAB_SPACE + _("Date:") + L' ' + formatUtcToLocalTime(file.getLastWriteTime<side>());
+                },
+                              [&](const SymlinkPair& symlink)
+                {
+                    toolTip += std::wstring(L"\n") + TAB_SPACE + L'<' + _("Symlink") + L'>' +
+                               /**/         L'\n'  + TAB_SPACE + _("Date:") + L' ' + formatUtcToLocalTime(symlink.getLastWriteTime<side>());
+                });
         }
         return toolTip;
     }

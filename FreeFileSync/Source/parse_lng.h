@@ -257,7 +257,7 @@ private:
     bool startsWithKnownTag() const
     {
         return std::any_of(tokens_.getList().begin(), tokens_.getList().end(),
-        [&](const KnownTokens::TokenMap::value_type& p) { return startsWith(p.second); });
+                           [&](const KnownTokens::TokenMap::value_type& p) { return startsWith(p.second); });
     }
 
     bool startsWith(const std::string& prefix) const
@@ -318,7 +318,7 @@ public:
         std::unordered_map<std::string_view, std::string_view> items;
 
         split2(headerRaw, [](const char c) { return isLineBreak(c); },
-        [&items](const std::string_view block)
+               [&items](const std::string_view block)
         {
             const std::string_view name = trimCpy(beforeFirst(block, ':', IfNotFoundReturn::none));
             if (!name.empty())
@@ -541,8 +541,8 @@ private:
 
             //if source is a one-liner, so should be the translation
             if (!contains(original.first, '\n') && !contains(original.second, '\n') &&
-            /**/std::any_of(translation.begin(), translation.end(), [](const std::string& pform) { return contains(pform, '\n'); }))
-            /**/throw ParsingError({L"Source text is a one-liner, but at least one plural form translation consists of multiple lines", scn_.posRow(), scn_.posCol()});
+                std::any_of(translation.begin(), translation.end(), [](const std::string& pform) { return contains(pform, '\n'); }))
+                throw ParsingError({L"Source text is a one-liner, but at least one plural form translation consists of multiple lines", scn_.posRow(), scn_.posCol()});
 
             //if source contains ampersand to mark menu accellerator key, so must translation
             const size_t ampCount = ampersandTokenCount(original.first);
@@ -708,7 +708,7 @@ std::string generateLng(const TranslationUnorderedList& in, const TransHeader& h
         if (translation.empty()) //help translators search for untranslated items
             out += tokens.text(TokenType::empty);
     },
-    [&](const TranslationPluralMap::value_type& transPlural)
+                  [&](const TranslationPluralMap::value_type& transPlural)
     {
         std::string& out = untranslatedToTop && transPlural.second.empty() ? topLines : mainLines;
 

@@ -25,8 +25,6 @@ using namespace fff;
 namespace
 {
 const size_t CONFLICTS_PREVIEW_MAX = 25; //=> consider memory consumption, log file size, email size!
-
-
 }
 
 
@@ -565,8 +563,8 @@ void sortAndRemoveDuplicates(std::vector<ChildPathRef>& pathRefs)
     });
 
     pathRefs.erase(std::unique(pathRefs.begin(), pathRefs.end(),
-    [](const ChildPathRef& lhs, const ChildPathRef& rhs) { return comparePathNoCase<side, side>(lhs, rhs) == std::weak_ordering::equivalent; }),
-    pathRefs.end());
+                               [](const ChildPathRef& lhs, const ChildPathRef& rhs) { return comparePathNoCase<side, side>(lhs, rhs) == std::weak_ordering::equivalent; }),
+                   pathRefs.end());
 
     //let's not use removeDuplicates(): we rely too much on implementation details!
 }
@@ -591,7 +589,7 @@ void checkPathRaceCondition(const BaseFolderPair& baseFolderP, const BaseFolderP
         const std::vector<Zstring> relPathC = splitCpy(basePathC.afsPath.value, FILE_NAME_SEPARATOR, SplitOnEmpty::skip);
 
         if (relPathP.size() <= relPathC.size() &&
-        /**/std::equal(relPathP.begin(), relPathP.end(), relPathC.begin(), [](const Zstring& lhs, const Zstring& rhs) { return equalNoCase(lhs, rhs); }))
+            std::equal(relPathP.begin(), relPathP.end(), relPathC.begin(), [](const Zstring& lhs, const Zstring& rhs) { return equalNoCase(lhs, rhs); }))
         {
             //=> at this point parent/child folders are confirmed
             //now find child folder match inside baseFolderP
@@ -627,8 +625,8 @@ void checkPathRaceCondition(const BaseFolderPair& baseFolderP, const BaseFolderP
 
             mergeTraversal(pathRefsP.begin(), pathRefsP.end(),
                            pathRefsC.begin(), pathRefsC.end(),
-            [](const ChildPathRef&) {} /*left only*/,
-            [&](const ChildPathRef& lhs, const ChildPathRef& rhs)
+                           [](const ChildPathRef&) {} /*left only*/,
+                           [&](const ChildPathRef& lhs, const ChildPathRef& rhs)
             {
                 if (plannedWriteAccess<sideP>(*lhs.fsObj) ||
                     plannedWriteAccess<sideC>(*rhs.fsObj))
@@ -637,7 +635,7 @@ void checkPathRaceCondition(const BaseFolderPair& baseFolderP, const BaseFolderP
                     pathRaceItems.push_back({rhs.fsObj, sideC});
                 }
             },
-            [](const ChildPathRef&) {} /*right only*/, comparePathNoCase<sideP, sideC>);
+                           [](const ChildPathRef&) {} /*right only*/, comparePathNoCase<sideP, sideC>);
         }
     }
 }
@@ -1044,9 +1042,9 @@ void DeletionHandler::removeDirWithCallback(const AbstractPath& folderPath, cons
         static_assert(std::is_const_v<decltype(txtDelFilePermanent_)>, "callbacks better be thread-safe!");
 
         parallel::removeFolderIfExistsRecursion(folderPath,
-        [&](const std::wstring& displayPath) { onBeforeDeletion(txtDelFilePermanent_,    displayPath); },
-        [&](const std::wstring& displayPath) { onBeforeDeletion(txtDelSymlinkPermanent_, displayPath); },
-        [&](const std::wstring& displayPath) { onBeforeDeletion(txtDelFolderPermanent_,  displayPath); }, singleThread); //throw FileError, ThreadStopRequest
+                                                [&](const std::wstring& displayPath) { onBeforeDeletion(txtDelFilePermanent_,    displayPath); },
+                                                [&](const std::wstring& displayPath) { onBeforeDeletion(txtDelSymlinkPermanent_, displayPath); },
+                                                [&](const std::wstring& displayPath) { onBeforeDeletion(txtDelFolderPermanent_,  displayPath); }, singleThread); //throw FileError, ThreadStopRequest
     };
 
     switch (deletionVariant_)
@@ -1367,7 +1365,7 @@ RingBuffer<Workload::WorkItems> FolderPairSyncer::getFolderLevelWorkItems(PassNo
     while (!foldersToInspect.empty())
     {
         ContainerObject& conObj = *foldersToInspect.    front();
-        /**/                        foldersToInspect.pop_front();
+        /**/                       foldersToInspect.pop_front();
 
         RingBuffer<std::function<void()>> workItems;
 
@@ -1377,13 +1375,13 @@ RingBuffer<Workload::WorkItems> FolderPairSyncer::getFolderLevelWorkItems(PassNo
             for (FolderPair& folder : conObj.subfolders())
                 if (needZeroPass(folder))
                     workItems.push_back([this, &folder, &workload, pass]
-                {
-                    tryReportingError([&] { synchronizeFolder(folder); }, acb_); //throw ThreadStopRequest
-                    //error? => still process move targets (for delete + copy fall back!)
-                    workload.addWorkItems(getFolderLevelWorkItems(pass, folder, workload));
-                });
-            else
-                foldersToInspect.push_back(&folder);
+                    {
+                        tryReportingError([&] { synchronizeFolder(folder); }, acb_); //throw ThreadStopRequest
+                        //error? => still process move targets (for delete + copy fall back!)
+                        workload.addWorkItems(getFolderLevelWorkItems(pass, folder, workload));
+                    });
+                else
+                    foldersToInspect.push_back(&folder);
 
             for (FilePair& file : conObj.files())
                 if (needZeroPass(file))
@@ -1395,29 +1393,29 @@ RingBuffer<Workload::WorkItems> FolderPairSyncer::getFolderLevelWorkItems(PassNo
             for (FolderPair& folder : conObj.subfolders())
                 if (pass == getPass(folder))
                     workItems.push_back([this, &folder, &workload, pass]
-                {
-                    tryReportingError([&]{ synchronizeFolder(folder); }, acb_); //throw ThreadStopRequest
+                    {
+                        tryReportingError([&]{ synchronizeFolder(folder); }, acb_); //throw ThreadStopRequest
 
-                    workload.addWorkItems(getFolderLevelWorkItems(pass, folder, workload));
-                });
-            else
-                foldersToInspect.push_back(&folder);
+                        workload.addWorkItems(getFolderLevelWorkItems(pass, folder, workload));
+                    });
+                else
+                    foldersToInspect.push_back(&folder);
 
             //synchronize files:
             for (FilePair& file : conObj.files())
                 if (pass == getPass(file))
                     workItems.push_back([this, &file]
-                {
-                    tryReportingError([&]{ synchronizeFile(file); }, acb_); //throw ThreadStopRequest
-                });
+                    {
+                        tryReportingError([&]{ synchronizeFile(file); }, acb_); //throw ThreadStopRequest
+                    });
 
             //synchronize symbolic links:
             for (SymlinkPair& symlink : conObj.symlinks())
                 if (pass == getPass(symlink))
                     workItems.push_back([this, &symlink]
-                {
-                    tryReportingError([&] { synchronizeLink(symlink); }, acb_); //throw ThreadStopRequest
-                });
+                    {
+                        tryReportingError([&] { synchronizeLink(symlink); }, acb_); //throw ThreadStopRequest
+                    });
         }
 
         if (!workItems.empty())
@@ -1914,7 +1912,7 @@ void FolderPairSyncer::synchronizeFileInt(FilePair& file, SyncOperation syncOp) 
                                                          true /*beforeOverwrite*/, statReporter, singleThread_); //throw FileError, ThreadStopRequest
                 else
                     delHandlerTrg.removeFileWithCallback({targetPathResolvedOld, followedTargetAttr}, file.getRelativePath<sideTrg>(),
-                true /*beforeOverwrite*/, statReporter, singleThread_); //throw FileError, ThreadStopRequest
+                                                         true /*beforeOverwrite*/, statReporter, singleThread_); //throw FileError, ThreadStopRequest
 
                 //file.removeItem<sideTrg>(); -> doesn't make sense for isFollowedSymlink(); "file, sideTrg" evaluated below!
             };
@@ -2295,12 +2293,12 @@ AFS::FileCopyResult FolderPairSyncer::copyFileWithCallback(const FileDescriptor&
                 onDeleteTargetFile(); //throw X
             }
         },
-        [&](int64_t bytesDelta) //callback runs *outside* singleThread_ lock! => fine
+                                                                           [&](int64_t bytesDelta) //callback runs *outside* singleThread_ lock! => fine
         {
             percentReporter.updateDeltaAndStatus(bytesDelta); //throw ThreadStopRequest
             interruptionPoint(); //throw ThreadStopRequest => not reliably covered by PercentStatReporter::updateDeltaAndStatus()!
         },
-        singleThread_);
+                                                                           singleThread_);
 
         //#################### Verification #############################
         if (verifyCopiedFiles_)
@@ -2309,7 +2307,7 @@ AFS::FileCopyResult FolderPairSyncer::copyFileWithCallback(const FileDescriptor&
 
             //delete target if verification fails
             ZEN_ON_SCOPE_FAIL(try { parallel::removeFilePlain(targetPath, singleThread_); }
-            catch (const FileError& e) { statReporter.logMessage(e.toString(), PhaseCallback::MsgType::error); /*throw ThreadStopRequest*/ });
+                                  catch (const FileError& e) { statReporter.logMessage(e.toString(), PhaseCallback::MsgType::error); /*throw ThreadStopRequest*/ });
 
             //callback runs *outside* singleThread_ lock! => fine
             auto verifyCallback = [&](int64_t bytesDelta) { interruptionPoint(); }; //throw ThreadStopRequest
@@ -2743,7 +2741,7 @@ void fff::synchronize(const std::chrono::system_clock::time_point& syncStartTime
                         it < it2) //avoid duplicate comparisons
                     {
                         //"The Things We Do for [Perf]"
-                        /**/ if (side1 == SelectSide::left  && side2 == SelectSide::left ) checkPathRaceCondition<SelectSide::left,  SelectSide::left >(*baseFolder1, *baseFolder2, pathRaceItems);
+                        if (side1 == SelectSide::left  && side2 == SelectSide::left ) checkPathRaceCondition<SelectSide::left,  SelectSide::left >(*baseFolder1, *baseFolder2, pathRaceItems);
                         else if (side1 == SelectSide::left  && side2 == SelectSide::right) checkPathRaceCondition<SelectSide::left,  SelectSide::right>(*baseFolder1, *baseFolder2, pathRaceItems);
                         else if (side1 == SelectSide::right && side2 == SelectSide::left ) checkPathRaceCondition<SelectSide::right, SelectSide::left >(*baseFolder1, *baseFolder2, pathRaceItems);
                         else                                                               checkPathRaceCondition<SelectSide::right, SelectSide::right>(*baseFolder1, *baseFolder2, pathRaceItems);
@@ -2925,8 +2923,8 @@ void fff::synchronize(const std::chrono::system_clock::time_point& syncStartTime
                 tryReportingError([&]
                 {
                     copyPermissionsFp = copyFilePermissions && //copy permissions only if asked for and supported by *both* sides!
-                    AFS::supportPermissionCopy(baseFolder.getAbstractPath<SelectSide::left>(),
-                                               baseFolder.getAbstractPath<SelectSide::right>()); //throw FileError
+                                        AFS::supportPermissionCopy(baseFolder.getAbstractPath<SelectSide::left>(),
+                                                                   baseFolder.getAbstractPath<SelectSide::right>()); //throw FileError
                 }, callback); //throw X
 
                 const AbstractPath versioningFolderPath = createAbstractPath(folderPairCfg.versioningFolderPhrase);
@@ -2970,12 +2968,12 @@ void fff::synchronize(const std::chrono::system_clock::time_point& syncStartTime
                 if (folderPairCfg.handleDeletion == DeletionVariant::versioning &&
                     folderPairCfg.versioningStyle != VersioningStyle::replace)
                     versionLimitFolders.insert(
-                {
-                    versioningFolderPath,
-                    folderPairCfg.versionMaxAgeDays,
-                    folderPairCfg.versionCountMin,
-                    folderPairCfg.versionCountMax
-                });
+                    {
+                        versioningFolderPath,
+                        folderPairCfg.versionMaxAgeDays,
+                        folderPairCfg.versionCountMin,
+                        folderPairCfg.versionCountMax
+                    });
             }
 
             //(try to gracefully) write database file

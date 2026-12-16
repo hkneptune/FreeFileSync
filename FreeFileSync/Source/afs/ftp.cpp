@@ -67,7 +67,7 @@ struct FtpDeviceId //= what defines a unique FTP location
 };
 std::weak_ordering operator<=>(const FtpDeviceId& lhs, const FtpDeviceId& rhs)
 {
-    //exactly the type of case insensitive comparison we need for server names! https://docs.microsoft.com/en-us/windows/win32/api/ws2tcpip/nf-ws2tcpip-getaddrinfow#IDNs
+    //exactly the type of case insensitive comparison we need for server names! https://learn.microsoft.com/en-us/windows/win32/api/ws2tcpip/nf-ws2tcpip-getaddrinfow#IDNs
     if (const std::weak_ordering cmp = compareAsciiNoCase(lhs.server, rhs.server);
         cmp != std::weak_ordering::equivalent)
         return cmp;
@@ -182,7 +182,7 @@ std::vector<std::string_view> splitFtpResponse(const std::string& buf)
     std::vector<std::string_view> lines;
 
     split2(buf, [](const char c) { return isLineBreak(c) || c == '\0'; }, //is 0-char check even needed?
-    [&lines](const std::string_view block)
+           [&lines](const std::string_view block)
     {
         if (!block.empty()) //consider Windows' <CR><LF>
             lines.push_back(block);
@@ -791,7 +791,7 @@ private:
             if (*socket == utf8RequestedSocket_) //caveat: a non-UTF8-enabled session might already exist, e.g. from a previous call to supportsMlsd()
                 return;
 
-        //some (broken!?) servers require "CLNT" before accepting "OPTS UTF8 ON": https://social.msdn.microsoft.com/Forums/en-US/d602574f-8a69-4d69-b337-52b6081902cf/problem-with-ftpwebrequestopts-utf8-on-501-please-clnt-first
+        //some (broken!?) servers require "CLNT" before accepting "OPTS UTF8 ON": https://web.archive.org/web/20140922033817/http://social.msdn.microsoft.com/Forums/en-US/d602574f-8a69-4d69-b337-52b6081902cf/problem-with-ftpwebrequestopts-utf8-on-501-please-clnt-first
         if (supportsClnt()) //throw SysError
             runSingleFtpCommand("CLNT FreeFileSync", false /*requireUtf8*/); //throw SysError, SysErrorFtpProtocol
 
@@ -980,14 +980,12 @@ public:
 
         ZEN_ON_SCOPE_EXIT
         (
-            //*INDENT-OFF*
             if (ftpSession->isHealthy()) //thread that created the "!isHealthy()" session is responsible for clean up (avoid hitting server connection limits!)
                 sessionCache.access([&](FtpSessionCache& cache)
-                {
-                    if (ftpSession->getSessionCfg() == *cache.activeCfg) //created outside the lock => check *again*
-                        cache.idleFtpSessions.push_back(std::move(ftpSession)); //pass ownership
-                });
-            //*INDENT-ON*
+            {
+                if (ftpSession->getSessionCfg() == *cache.activeCfg) //created outside the lock => check *again*
+                    cache.idleFtpSessions.push_back(std::move(ftpSession)); //pass ownership
+            });
         );
 
         useFtpSession(*ftpSession); //throw X
@@ -1029,7 +1027,7 @@ private:
     {
         if (cache.activeCfg)
             assert(std::all_of(cache.idleFtpSessions.begin(), cache.idleFtpSessions.end(),
-            [&](const std::unique_ptr<FtpSession>& session) { return session->getSessionCfg() == cache.activeCfg; }));
+                               [&](const std::unique_ptr<FtpSession>& session) { return session->getSessionCfg() == cache.activeCfg; }));
         else
             assert(cache.idleFtpSessions.empty());
 
@@ -1806,10 +1804,10 @@ private:
                         {
                             FtpItem target = {};
                             if (!tryReportingItemError([&] //throw X
-                        {
-                            target = getFtpSymlinkInfo(login_, itemPath); //throw FileError
+                            {
+                                target = getFtpSymlinkInfo(login_, itemPath); //throw FileError
                             }, cb, item.itemName))
-                            continue;
+                                continue;
 
                             if (target.type == AFS::ItemType::folder)
                             {

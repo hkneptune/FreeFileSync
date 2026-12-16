@@ -42,7 +42,7 @@ DirWatcher::DirWatcher(const Zstring& dirPath) : //throw FileError
                 fullFolderList.push_back(fi.fullPath);
                 self(fi.fullPath); //throw FileError
             },
-            nullptr /*don't traverse into symlinks (analog to Windows)*/); //throw FileError
+                           nullptr /*don't traverse into symlinks (analog to Windows)*/); //throw FileError
         };
 
         traverse(baseDirPath_); //throw FileError

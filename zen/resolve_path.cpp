@@ -182,10 +182,10 @@ std::vector<Zstring> zen::getPathPhraseAliases(const Zstring& itemPath)
         };
 
         for (const ZstringView envName :
-             {
-                 "HOME", //Linux: /home/<user>  Mac: /Users/<user>
-                 //"USER",  -> any benefit?
-             })
+        {
+            "HOME", //Linux: /home/<user>  Mac: /Users/<user>
+            //"USER",  -> any benefit?
+        })
             if (const std::optional<Zstring> envPath = getEnvironmentVar(envName))
                 substByMacro(envName, *envPath);
 

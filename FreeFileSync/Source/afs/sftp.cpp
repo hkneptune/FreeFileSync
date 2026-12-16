@@ -123,7 +123,7 @@ struct SshDeviceId //= what defines a unique SFTP location
 };
 std::weak_ordering operator<=>(const SshDeviceId& lhs, const SshDeviceId& rhs)
 {
-    //exactly the type of case insensitive comparison we need for server names! https://docs.microsoft.com/en-us/windows/win32/api/ws2tcpip/nf-ws2tcpip-getaddrinfow#IDNs
+    //exactly the type of case insensitive comparison we need for server names! https://learn.microsoft.com/en-us/windows/win32/api/ws2tcpip/nf-ws2tcpip-getaddrinfow#IDNs
     if (const std::weak_ordering cmp = compareAsciiNoCase(lhs.server, rhs.server);
         cmp != std::weak_ordering::equivalent)
         return cmp;
@@ -245,6 +245,13 @@ public:
         ::libssh2_session_set_timeout(sshSession_, timeoutSec * 1000 /*ms*/);
 
 
+#if 0 //for remote server crypto details we have to use terminal: ssh -p <port> -vvv test@<servername>
+        const char** algos = nullptr;
+        const int rv = ::libssh2_session_supported_algs(sshSession_, LIBSSH2_METHOD_KEX, &algos); //also interesting: LIBSSH2_METHOD_HOSTKEY
+        if (rv < 0)
+            throw SysError(formatLastSshError("libssh2_session_supported_algs", nullptr));
+        ZEN_ON_SCOPE_EXIT(::libssh2_free(sshSession_, algos));
+#endif
         if (::libssh2_session_handshake(sshSession_, socket_->get()) != 0)
             throw SysError(formatLastSshError("libssh2_session_handshake", nullptr));
 
@@ -290,21 +297,27 @@ public:
                     }
                     else if (supportAuthInteractive) //some servers, e.g. web.sourceforge.net, support "keyboard-interactive", but not "password"
                     {
-                        std::wstring unexpectedPrompts;
+                        std::optional<SysError> callbackError;
 
                         auto authCallback = [&](int num_prompts, const LIBSSH2_USERAUTH_KBDINT_PROMPT* prompts, LIBSSH2_USERAUTH_KBDINT_RESPONSE* responses)
                         {
-                            //note: FileZilla assumes password requests when it finds "num_prompts == 1" and "!echo" -> prompt may be localized!
-                            //test case: sourceforge.net sends a single "Password: " prompt with "!echo"
-                            if (num_prompts == 1 && prompts[0].echo == 0)
+                            if (num_prompts > 0) //num_prompts == 0 is legit!
                             {
-                                responses[0].text = //pass ownership; will be ::free()d
-                                    ::strdup(passwordUtf8.c_str());
-                                responses[0].length = static_cast<unsigned int>(passwordUtf8.size());
+                                //quick and dirty heuristic: e.g.: sourceforge.net sends a single text="Password: " prompt with "!echo"
+                                if (num_prompts == 1 && prompts[0].echo == 0)
+                                    if (const auto prompt = std::string_view(reinterpret_cast<const char*>(prompts[0].text), prompts[0].length);
+                                        contains(getAsciiLowerCase(std::string(prompt)), "password")) //apparently never localized!?
+                                    {
+                                        responses[0].text = ::strdup(passwordUtf8.c_str()); //pass ownership; will be ::free()d
+                                        responses[0].length = static_cast<unsigned int>(strSize(responses[0].text));
+                                        return;
+                                    }
+
+                                std::wstring msg = L"Unexpected prompts:";
+                                for (const LIBSSH2_USERAUTH_KBDINT_PROMPT& prompt : std::span(prompts, num_prompts))
+                                    msg += L"\n" + utfTo<std::wstring>(std::string_view(reinterpret_cast<const char*>(prompt.text), prompt.length));
+                                callbackError = SysError(msg);
                             }
-                            else
-                                for (int i = 0; i < num_prompts; ++i)
-                                    unexpectedPrompts += (unexpectedPrompts.empty() ? L"" : L"|") + utfTo<std::wstring>(std::string_view(reinterpret_cast<const char*>(prompts[i].text), prompts[i].length));
                         };
                         using AuthCbType = decltype(authCallback);
 
@@ -319,15 +332,15 @@ public:
                             catch (...) { assert(false); }
                         };
 
-                        if (*::libssh2_session_abstract(sshSession_))
-                            throw SysError(L"libssh2_session_abstract: non-null value");
-
+                        ASSERT_SYSERROR(!*::libssh2_session_abstract(sshSession_));
                         *::libssh2_session_abstract(sshSession_) = &authCallback;
                         ZEN_ON_SCOPE_EXIT(*::libssh2_session_abstract(sshSession_) = nullptr);
 
-                        if (::libssh2_userauth_keyboard_interactive(sshSession_, usernameUtf8, authCallbackWrapper) != 0)
-                            throw SysErrorPassword(formatLastSshError("libssh2_userauth_keyboard_interactive", nullptr) +
-                                                   (unexpectedPrompts.empty() ? L"" : L"\nUnexpected prompts: " + unexpectedPrompts));
+                        const int rv = ::libssh2_userauth_keyboard_interactive(sshSession_, usernameUtf8, authCallbackWrapper);
+                        if (callbackError)
+                            throw *callbackError; //throw SysError
+                        if (rv != 0)
+                            throw SysErrorPassword(formatLastSshError("libssh2_userauth_keyboard_interactive", nullptr));
                     }
                     else
                         throw SysError(replaceCpy(_("The server does not support authentication via %x."), L"%x", L"\"username/password\"") +
@@ -381,8 +394,8 @@ public:
                                 return L"OpenSSH public key"; //OpenSSH SSH-2 public key
 
                             if (std::count(pkStream.begin(), pkStream.end(), ' ') == 2 &&
-                            /**/std::all_of(pkStream.begin(), pkStream.end(), [](const char c) { return isDigit(c) || c == ' '; }))
-                            /**/return L"SSH-1 public key";
+                                std::all_of(pkStream.begin(), pkStream.end(), [](const char c) { return isDigit(c) || c == ' '; }))
+                                return L"SSH-1 public key";
 
                             //"-----BEGIN PRIVATE KEY-----"                => OpenSSH SSH-2 private key (PKCS#8 PrivateKeyInfo)          => should work
                             //"-----BEGIN ENCRYPTED PRIVATE KEY-----"      => OpenSSH SSH-2 private key (PKCS#8 EncryptedPrivateKeyInfo) => should work
@@ -622,8 +635,8 @@ public:
                 {
                     if (pendingSessions[pos]->tryNonBlocking(static_cast<size_t>(-1), sftpCommandStartTime, "libssh2_sftp_init",
                                                              [&](const SshSession::Details& sd) //noexcept!
-                {
-                    LIBSSH2_SFTP* sftpChannelNew = ::libssh2_sftp_init(sd.sshSession);
+                    {
+                        LIBSSH2_SFTP* sftpChannelNew = ::libssh2_sftp_init(sd.sshSession);
                         if (!sftpChannelNew)
                             return std::min(::libssh2_session_last_errno(sd.sshSession), LIBSSH2_ERROR_SOCKET_NONE);
                         //just in case libssh2 failed to properly set last error; e.g. https://github.com/libssh2/libssh2/pull/123
@@ -631,7 +644,7 @@ public:
                         pendingSessions[pos]->sftpChannels_.emplace_back(sftpChannelNew);
                         return LIBSSH2_ERROR_NONE;
                     }, timeoutSec)) //throw SysError, (SysErrorSftpProtocol)
-                    pendingSessions.erase(pendingSessions.begin() + pos); //= not pending
+                        pendingSessions.erase(pendingSessions.begin() + pos); //= not pending
                 }
                 catch (const SysError& e)
                 {
@@ -666,9 +679,8 @@ private:
 
         if (sshSession_)
         {
-            //*INDENT-OFF*
             if (!nbInfo_.commandPending && std::all_of(sftpChannels_.begin(), sftpChannels_.end(),
-                [](const SftpChannelInfo& ci) { return !ci.nbInfo.commandPending; }))
+                                                       [](const SftpChannelInfo& ci) { return !ci.nbInfo.commandPending; }))
                 if (::libssh2_session_disconnect(sshSession_, "FreeFileSync says \"bye\"!") != LIBSSH2_ERROR_NONE) //= server notification only! no local cleanup apparently
                     assert(false);
             //else: avoid further stress on the broken SSH session and take French leave
@@ -676,7 +688,6 @@ private:
             //nbInfo_.commandPending? => have to clean up, no matter what!
             if (::libssh2_session_free(sshSession_) != LIBSSH2_ERROR_NONE)
                 assert(false);
-            //*INDENT-ON*
         }
     }
 
@@ -962,7 +973,7 @@ private:
         if (cache.activeCfg)
         {
             assert(std::all_of(cache.idleSshSessions.begin(), cache.idleSshSessions.end(),
-            [&](const std::unique_ptr<SshSession>& session) { return session->getSessionCfg() == cache.activeCfg; }));
+                               [&](const std::unique_ptr<SshSession>& session) { return session->getSessionCfg() == cache.activeCfg; }));
 
             assert(std::all_of(cache.sshSessionsWithThreadAffinity.begin(), cache.sshSessionsWithThreadAffinity.end(), [&](const auto& v)
             {
@@ -1081,11 +1092,11 @@ void SftpSessionManager::ReUseOnDelete::operator()(SshSession* session) const
     if (session->isHealthy()) //thread that created the "!isHealthy()" session is responsible for clean up (avoid hitting server connection limits!)
         if (std::shared_ptr<SftpSessionManager> mgr = globalSftpSessionManager.get())
             mgr->getSessionCache(session->getSessionCfg().deviceId).access([&](SshSessionCache& cache)
-        {
-            assert(cache.activeCfg);
-            if (cache.activeCfg && session->getSessionCfg() == *cache.activeCfg)
-                cache.idleSshSessions.emplace_back(std::exchange(session, nullptr)); //pass ownership
-        });
+            {
+                assert(cache.activeCfg);
+                if (cache.activeCfg && session->getSessionCfg() == *cache.activeCfg)
+                    cache.idleSshSessions.emplace_back(std::exchange(session, nullptr)); //pass ownership
+            });
     delete session;
 }
 
@@ -1146,12 +1157,15 @@ std::vector<SftpItem> getDirContentFlat(const SftpLogin& login, const AfsPath& d
     }
     catch (const SysError& e) { throw FileError(replaceCpy(_("Cannot open directory %x."), L"%x", fmtPath(getSftpDisplayPath(login, dirPath))), e.toString()); }
 
-    ZEN_ON_SCOPE_EXIT(try
-    {
-        runSftpCommand(login, "libssh2_sftp_closedir", //throw SysError, SysErrorSftpProtocol
-        [&](const SshSession::Details& sd) { return ::libssh2_sftp_closedir(dirHandle); }); //noexcept!
-    }
-    catch (const SysError& e) { logExtraError(replaceCpy(_("Cannot read directory %x."), L"%x", fmtPath(getSftpDisplayPath(login, dirPath))) + L"\n\n" + e.toString()); });
+    ZEN_ON_SCOPE_EXIT
+    (
+        try
+        {
+            runSftpCommand(login, "libssh2_sftp_closedir", //throw SysError, SysErrorSftpProtocol
+                           [&](const SshSession::Details& sd) { return ::libssh2_sftp_closedir(dirHandle); }); //noexcept!
+        }
+        catch (const SysError& e) { logExtraError(replaceCpy(_("Cannot read directory %x."), L"%x", fmtPath(getSftpDisplayPath(login, dirPath))) + L"\n\n" + e.toString()); }
+    );
 
     std::vector<SftpItem> output;
     for (;;)
@@ -1162,7 +1176,7 @@ std::vector<SftpItem> getDirContentFlat(const SftpLogin& login, const AfsPath& d
         try
         {
             runSftpCommand(login, "libssh2_sftp_readdir", //throw SysError, SysErrorSftpProtocol
-            [&](const SshSession::Details& sd) { return rc = ::libssh2_sftp_readdir(dirHandle, buf.data(), buf.size(), &attribs); }); //noexcept!
+                           [&](const SshSession::Details& sd) { return rc = ::libssh2_sftp_readdir(dirHandle, buf.data(), buf.size(), &attribs); }); //noexcept!
         }
         catch (const SysError& e) { throw FileError(replaceCpy(_("Cannot read directory %x."), L"%x", fmtPath(getSftpDisplayPath(login, dirPath))), e.toString()); }
 
@@ -1206,7 +1220,7 @@ SftpItemDetails getSymlinkTargetDetails(const SftpLogin& login, const AfsPath& l
     try
     {
         runSftpCommand(login, "libssh2_sftp_stat", //throw SysError, SysErrorSftpProtocol
-        [&](const SshSession::Details& sd) { return ::libssh2_sftp_stat(sd.sftpChannel, getLibssh2Path(linkPath), &attribsTrg); }); //noexcept!
+                       [&](const SshSession::Details& sd) { return ::libssh2_sftp_stat(sd.sftpChannel, getLibssh2Path(linkPath), &attribsTrg); }); //noexcept!
     }
     catch (const SysError& e) { throw FileError(replaceCpy(_("Cannot resolve symbolic link %x."), L"%x", fmtPath(getSftpDisplayPath(login, linkPath))), e.toString()); }
 
@@ -1279,10 +1293,10 @@ private:
                         {
                             SftpItemDetails targetDetails = {};
                             if (!tryReportingItemError([&] //throw X
-                        {
-                            targetDetails = getSymlinkTargetDetails(login_, itemPath); //throw FileError
+                            {
+                                targetDetails = getSymlinkTargetDetails(login_, itemPath); //throw FileError
                             }, cb, item.itemName))
-                            continue;
+                                continue;
 
                             if (targetDetails.type == AFS::ItemType::folder)
                             {
@@ -1357,7 +1371,7 @@ struct InputStreamSftp : public AFS::InputStream
         try
         {
             session_->executeBlocking("libssh2_sftp_close", //throw SysError, SysErrorSftpProtocol
-            [&](const SshSession::Details& sd) { return ::libssh2_sftp_close(fileHandle_); }); //noexcept!
+                                      [&](const SshSession::Details& sd) { return ::libssh2_sftp_close(fileHandle_); }); //noexcept!
         }
         catch (const SysError& e) { logExtraError(replaceCpy(_("Cannot read file %x."), L"%x", fmtPath(displayPath_)) + L"\n\n" + e.toString()); }
     }
@@ -1447,7 +1461,7 @@ struct OutputStreamSftp : public AFS::OutputStreamImpl
             try //see removeFilePlain()
             {
                 runSftpCommand(login_, "libssh2_sftp_unlink", //throw SysError, SysErrorSftpProtocol
-                [&](const SshSession::Details& sd) { return ::libssh2_sftp_unlink(sd.sftpChannel, getLibssh2Path(filePath_)); }); //noexcept!
+                               [&](const SshSession::Details& sd) { return ::libssh2_sftp_unlink(sd.sftpChannel, getLibssh2Path(filePath_)); }); //noexcept!
             }
             catch (const SysError& e)
             {
@@ -1515,7 +1529,7 @@ private:
         try
         {
             session_->executeBlocking("libssh2_sftp_close", //throw SysError, SysErrorSftpProtocol
-            [&](const SshSession::Details& sd) { return ::libssh2_sftp_close(fileHandle_); }); //noexcept!
+                                      [&](const SshSession::Details& sd) { return ::libssh2_sftp_close(fileHandle_); }); //noexcept!
 
             fileHandle_ = nullptr;
         }
@@ -1540,7 +1554,7 @@ private:
             try
             {
                 session_->executeBlocking("libssh2_sftp_setstat", //throw SysError, SysErrorSftpProtocol
-                [&](const SshSession::Details& sd) { return ::libssh2_sftp_setstat(sd.sftpChannel, getLibssh2Path(filePath_), &attribNew); }); //noexcept!
+                                          [&](const SshSession::Details& sd) { return ::libssh2_sftp_setstat(sd.sftpChannel, getLibssh2Path(filePath_), &attribNew); }); //noexcept!
             }
             catch (const SysError& e) { throw FileError(replaceCpy(_("Cannot write modification time of %x."), L"%x", fmtPath(getSftpDisplayPath(login_, filePath_))), e.toString()); }
         }
@@ -1611,7 +1625,7 @@ private:
     {
         LIBSSH2_SFTP_ATTRIBUTES attr = {};
         runSftpCommand(login_, "libssh2_sftp_lstat", //throw SysError, SysErrorSftpProtocol
-        [&](const SshSession::Details& sd) { return ::libssh2_sftp_lstat(sd.sftpChannel, getLibssh2Path(itemPath), &attr); }); //noexcept!
+                       [&](const SshSession::Details& sd) { return ::libssh2_sftp_lstat(sd.sftpChannel, getLibssh2Path(itemPath), &attr); }); //noexcept!
 
         if ((attr.flags & LIBSSH2_SFTP_ATTR_PERMISSIONS) == 0)
             throw SysError(formatSystemError("libssh2_sftp_lstat", L"", L"File attributes not available."));
@@ -1663,9 +1677,9 @@ private:
                         assert(!itemName.empty());
 
                         traverseFolder(*parentPath, //throw FileError
-                        [&](const    FileInfo& fi) { if (fi.itemName == itemName) throw SysError(_("Temporary access error:") + L' ' + e.toString()); },
-                        [&](const  FolderInfo& fi) { if (fi.itemName == itemName) throw SysError(_("Temporary access error:") + L' ' + e.toString()); },
-                        [&](const SymlinkInfo& si) { if (si.itemName == itemName) throw SysError(_("Temporary access error:") + L' ' + e.toString()); });
+                                       [&](const    FileInfo& fi) { if (fi.itemName == itemName) throw SysError(_("Temporary access error:") + L' ' + e.toString()); },
+                                       [&](const  FolderInfo& fi) { if (fi.itemName == itemName) throw SysError(_("Temporary access error:") + L' ' + e.toString()); },
+                                       [&](const SymlinkInfo& si) { if (si.itemName == itemName) throw SysError(_("Temporary access error:") + L' ' + e.toString()); });
                         //- case-sensitive comparison! itemPath must be normalized!
                         //- finding the item after getItemType() previously failed is exceptional
                     }
@@ -1706,7 +1720,7 @@ private:
         try
         {
             runSftpCommand(login_, "libssh2_sftp_unlink", //throw SysError, SysErrorSftpProtocol
-            [&](const SshSession::Details& sd) { return ::libssh2_sftp_unlink(sd.sftpChannel, getLibssh2Path(filePath)); }); //noexcept!
+                           [&](const SshSession::Details& sd) { return ::libssh2_sftp_unlink(sd.sftpChannel, getLibssh2Path(filePath)); }); //noexcept!
         }
         catch (const SysError& e)
         {
@@ -1719,7 +1733,7 @@ private:
         try
         {
             runSftpCommand(login_, "libssh2_sftp_unlink", //throw SysError, SysErrorSftpProtocol
-            [&](const SshSession::Details& sd) { return ::libssh2_sftp_unlink(sd.sftpChannel, getLibssh2Path(linkPath)); }); //noexcept!
+                           [&](const SshSession::Details& sd) { return ::libssh2_sftp_unlink(sd.sftpChannel, getLibssh2Path(linkPath)); }); //noexcept!
         }
         catch (const SysError& e)
         {
@@ -1733,7 +1747,7 @@ private:
         {
             //libssh2_sftp_rmdir fails for symlinks! (LIBSSH2_ERROR_SFTP_PROTOCOL: LIBSSH2_FX_NO_SUCH_FILE)
             runSftpCommand(login_, "libssh2_sftp_rmdir", //throw SysError, SysErrorSftpProtocol
-            [&](const SshSession::Details& sd) { return ::libssh2_sftp_rmdir(sd.sftpChannel, getLibssh2Path(folderPath)); }); //noexcept!
+                           [&](const SshSession::Details& sd) { return ::libssh2_sftp_rmdir(sd.sftpChannel, getLibssh2Path(folderPath)); }); //noexcept!
         }
         catch (const SysError& e)
         {
@@ -1758,7 +1772,7 @@ private:
 
         int rc = 0;
         runSftpCommand(login_, "libssh2_sftp_realpath", //throw SysError, SysErrorSftpProtocol
-        [&](const SshSession::Details& sd) { return rc = ::libssh2_sftp_realpath(sd.sftpChannel, sftpPath, buf.data(), bufSize); }); //noexcept!
+                       [&](const SshSession::Details& sd) { return rc = ::libssh2_sftp_realpath(sd.sftpChannel, sftpPath, buf.data(), bufSize); }); //noexcept!
 
         const std::string_view sftpPathTrg(buf.data(), rc);
         if (!startsWith(sftpPathTrg, '/'))
@@ -1783,7 +1797,7 @@ private:
         int rc = 0;
 
         runSftpCommand(sftpFs.login_, "libssh2_sftp_readlink", //throw SysError, SysErrorSftpProtocol
-        [&](const SshSession::Details& sd) { return rc = ::libssh2_sftp_readlink(sd.sftpChannel, getLibssh2Path(linkPath), buf.data(), buf.size()); }); //noexcept!
+                       [&](const SshSession::Details& sd) { return rc = ::libssh2_sftp_readlink(sd.sftpChannel, getLibssh2Path(linkPath), buf.data(), buf.size()); }); //noexcept!
 
         ASSERT_SYSERROR(makeUnsigned(rc) <= buf.size()); //better safe than sorry
 
@@ -1979,7 +1993,7 @@ private:
         try
         {
             runSftpCommand(login_, "libssh2_sftp_statvfs", //throw SysError, SysErrorSftpProtocol
-            [&](const SshSession::Details& sd) { return ::libssh2_sftp_statvfs(sd.sftpChannel, sftpPath.c_str(), sftpPath.size(), &fsStats); }); //noexcept!
+                           [&](const SshSession::Details& sd) { return ::libssh2_sftp_statvfs(sd.sftpChannel, sftpPath.c_str(), sftpPath.size(), &fsStats); }); //noexcept!
         }
         catch (const SysError& e) { throw FileError(replaceCpy(_("Cannot determine free disk space for %x."), L"%x", fmtPath(getDisplayPath(L"/"))), e.toString()); }
 

@@ -221,8 +221,8 @@ struct GlobalConfig
         FilterConfig def;
         assert(def.excludeFilter.empty());
         def.excludeFilter =
-        "*/.Trash-*/" "\n"
-        "*/.recycle/";
+            "*/.Trash-*/" "\n"
+            "*/.recycle/";
         return def;
     }();
 

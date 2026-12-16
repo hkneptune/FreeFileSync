@@ -278,7 +278,7 @@ RenameDialog::RenameDialog(wxWindow* parent,
         if (longNames.size() > 10) //find the 10 longest strings according to std::wstring::size()
         {
             std::nth_element(longNames.begin(), longNames.begin() + 9, longNames.end(),
-            /**/[](const std::wstring& lhs, const std::wstring& rhs) { return lhs.size() > rhs.size(); }); //complexity: O(n)
+                             [](const std::wstring& lhs, const std::wstring& rhs) { return lhs.size() > rhs.size(); }); //complexity: O(n)
             longNames.resize(10);
         }
 
@@ -327,20 +327,21 @@ RenameDialog::RenameDialog(wxWindow* parent,
     }
     //-----------------------------------------------------------
 
-    m_textCtrlNewName->Bind(wxEVT_COMMAND_TEXT_UPDATED, [this, renamePhraseOld, needPreview = fileNamesOld.size() > 1](wxCommandEvent& event)
+    m_textCtrlNewName->Bind(wxEVT_TEXT, [this, phraseOld = copyStringTo<wxString>(renamePhraseOld), needPreview = fileNamesOld.size() > 1](wxCommandEvent& event)
     {
         if (needPreview)
             updatePreview(); //(almost?) redundant, considering timer_ is doing the same!?
 
-        //disable OK button, until user changes input
-        const std::wstring renamePhraseNew = trimCpy(copyStringTo<std::wstring>(m_textCtrlNewName->GetValue()));
-        m_buttonOK->Enable(!renamePhraseNew.empty() && renamePhraseNew != renamePhraseOld); //supports polling
+        //disable OK button, until user changes input:
+        const wxString phraseNew = trimCpy(event.GetString());
+        m_buttonOK->Enable(!phraseNew.empty() && phraseNew != phraseOld); //supports polling
+        event.Skip();
     });
 
     wxTextValidator inputValidator(wxFILTER_EXCLUDE_CHAR_LIST);
-
     inputValidator.SetCharExcludes(L"/\\"); //let's not silently forbid "fileNameForbiddenChars", but let it fail explicitly!
     m_textCtrlNewName->SetValidator(inputValidator);
+
     m_textCtrlNewName->SetValue(renamePhrase); //SetValue() generates a text change event, unlike ChangeValue()
 
 

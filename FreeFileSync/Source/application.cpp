@@ -33,8 +33,10 @@ using namespace zen;
 using namespace fff;
 
 
+//*INDENT-OFF*
 #ifdef __WXGTK3__
-GLOBAL_RUN_ONCE(
+GLOBAL_RUN_ONCE
+(
     /*  GTK requires the DISPLAY variable: "11:21:06: Error: Unable to initialize GTK+, is DISPLAY set properly?"
         https://askubuntu.com/questions/432255/what-is-the-display-environment-variable
 
@@ -43,28 +45,29 @@ GLOBAL_RUN_ONCE(
         => alternative: --display=:0.0 (for gtk init: overrides the DISPLAY  environment variable)          */
     const char* displEnv = ::getenv("DISPLAY"); //no extended error reporting
     if (!displEnv || ::strlen(displEnv) == 0)
-    if (::setenv("DISPLAY", ":0", true /*overwrite*/) != 0)
-        logExtraError(_("Error during process initialization.") + L"\n\n" + formatSystemError("setenv(DISPLAY, :0)", getLastError()));
-        /* CAREFUL: "Modifications of environment variables are not allowed in multi-threaded programs" - https://rachelbythebay.com/w/2017/01/30/env/
-        => luckily we're not multi-threaded (yet)! */
+        if (::setenv("DISPLAY", ":0", true /*overwrite*/) != 0)
+            logExtraError(_("Error during process initialization.") + L"\n\n" + formatSystemError("setenv(DISPLAY, :0)", getLastError()));
+            /* CAREFUL: "Modifications of environment variables are not allowed in multi-threaded programs" - https://rachelbythebay.com/w/2017/01/30/env/
+            => luckily we're not multi-threaded (yet)! */
 
-        //--------------------------------------------------------------------------
-        /* Wayland backend used by GTK3 does not allow to move windows!
+    //--------------------------------------------------------------------------
+    /* Wayland backend used by GTK3 does not allow to move windows!
 
-        "I'd really like to know if there is some deep technical reason for it or
-         if this is really as bloody stupid as it seems?" - vadz  https://github.com/wxWidgets/wxWidgets/issues/18733#issuecomment-1011235902
+    "I'd really like to know if there is some deep technical reason for it or
+        if this is really as bloody stupid as it seems?" - vadz  https://github.com/wxWidgets/wxWidgets/issues/18733#issuecomment-1011235902
 
-        Show all available GTK backends: run FreeFileSync with env variable:    GDK_BACKEND=help
+    Show all available GTK backends: run FreeFileSync with env variable:    GDK_BACKEND=help
 
-        => workaround: https://docs.gtk.org/gdk3/func.set_allowed_backends.html           */
-        ::gdk_set_allowed_backends("x11,*"); //call *before* gtk_init()
+    => workaround: https://docs.gtk.org/gdk3/func.set_allowed_backends.html           */
+    ::gdk_set_allowed_backends("x11,*"); //call *before* gtk_init()
 
-        //--------------------------------------------------------------------------
-        //workaround for lost mouse scrolling events when moving at the same time: https://bugs.kde.org/show_bug.cgi?id=348270
-        if (::setenv("GDK_CORE_DEVICE_EVENTS", "1", true /*overwrite*/) != 0)
-            logExtraError(_("Error during process initialization.") + L"\n\n" + formatSystemError("setenv(GDK_CORE_DEVICE_EVENTS, 1)", getLastError()));
-        );
+    //--------------------------------------------------------------------------
+    //workaround for lost mouse scrolling events when moving at the same time: https://bugs.kde.org/show_bug.cgi?id=348270
+    if (::setenv("GDK_CORE_DEVICE_EVENTS", "1", true /*overwrite*/) != 0)
+        logExtraError(_("Error during process initialization.") + L"\n\n" + formatSystemError("setenv(GDK_CORE_DEVICE_EVENTS, 1)", getLastError()));
+);
 #endif
+//*INDENT-ON*
 
 
 IMPLEMENT_APP(Application)
@@ -198,7 +201,7 @@ bool Application::OnInit()
 
     //Windows User Experience Interaction Guidelines: tool tips should have 5s timeout, info tips no timeout => compromise:
     wxToolTip::Enable(true); //wxWidgets screw-up: wxToolTip::SetAutoPop is no-op if global tooltip window is not yet constructed: wxToolTip::Enable creates it
-    wxToolTip::SetAutoPop(15'000); //https://docs.microsoft.com/en-us/windows/win32/uxguide/ctrl-tooltips-and-infotips
+    wxToolTip::SetAutoPop(15'000); //https://learn.microsoft.com/en-us/windows/win32/uxguide/ctrl-tooltips-and-infotips
 
     SetAppName(L"FreeFileSync"); //if not set, defaults to executable name
 
@@ -241,11 +244,11 @@ wxLayoutDirection Application::GetLayoutDirection() const { return languageLayou
 
 int Application::OnRun()
 {
-#if wxUSE_EXCEPTIONS
+#if wxUSE_EXCEPTIONS || wxUSE_ON_FATAL_EXCEPTION
 #error why is wxWidgets uncaught exception handling enabled!?
 #endif
-    //exception? => Windows: let it crash and create mini dump!!! Linux/macOS: std::exception::what() logged to console
 
+    //exception? => Windows: let it crash and create mini dump!!! Linux/macOS: std::exception::what() logged to console
         [[maybe_unused]] const int rc = wxApp::OnRun();
     return static_cast<int>(exitCode_);
 }

@@ -16,7 +16,7 @@ std::vector<unsigned int> fff::fromTimeShiftPhrase(const std::wstring_view timeS
     std::vector<unsigned int> minutes;
 
     split2(timeShiftPhrase, [](wchar_t c) { return c == L',' || c == L';' || c == L' '; }, //delimiters
-    [&minutes](const std::wstring_view block)
+           [&minutes](const std::wstring_view block)
     {
         if (!block.empty())
         {
@@ -200,7 +200,7 @@ FfsGuiConfig fff::merge(const std::vector<FfsGuiConfig>& guiCfgs)
             const CompConfig& cmpCfg = *lpc.localCmpCfg;
 
             auto it = std::find_if(cmpCfgStat.begin(), cmpCfgStat.end(),
-            [&](const std::pair<CompConfig, int>& entry) { return effectivelyEqual(entry.first, cmpCfg); });
+                                   [&](const std::pair<CompConfig, int>& entry) { return effectivelyEqual(entry.first, cmpCfg); });
             if (it == cmpCfgStat.end())
                 cmpCfgStat.emplace_back(cmpCfg, 1);
             else
@@ -210,7 +210,7 @@ FfsGuiConfig fff::merge(const std::vector<FfsGuiConfig>& guiCfgs)
             const SyncConfig& syncCfg = *lpc.localSyncCfg;
 
             auto it = std::find_if(syncCfgStat.begin(), syncCfgStat.end(),
-            [&](const std::pair<SyncConfig, int>& entry) { return effectivelyEqual(entry.first, syncCfg); });
+                                   [&](const std::pair<SyncConfig, int>& entry) { return effectivelyEqual(entry.first, syncCfg); });
             if (it == syncCfgStat.end())
                 syncCfgStat.emplace_back(syncCfg, 1);
             else
@@ -221,11 +221,11 @@ FfsGuiConfig fff::merge(const std::vector<FfsGuiConfig>& guiCfgs)
     //set most-used comparison and synchronization settings as new header options
     const CompConfig cmpCfgHead = cmpCfgStat.empty() ? CompConfig() :
                                   std::max_element(cmpCfgStat.begin(), cmpCfgStat.end(),
-    [](const std::pair<CompConfig, int>& lhs, const std::pair<CompConfig, int>& rhs) { return lhs.second < rhs.second; })->first;
+                                                   [](const std::pair<CompConfig, int>& lhs, const std::pair<CompConfig, int>& rhs) { return lhs.second < rhs.second; })->first;
 
     const SyncConfig syncCfgHead = syncCfgStat.empty() ? SyncConfig() :
                                    std::max_element(syncCfgStat.begin(), syncCfgStat.end(),
-    [](const std::pair<SyncConfig, int>& lhs, const std::pair<SyncConfig, int>& rhs) { return lhs.second < rhs.second; })->first;
+                                                    [](const std::pair<SyncConfig, int>& lhs, const std::pair<SyncConfig, int>& rhs) { return lhs.second < rhs.second; })->first;
     //########################################################################################################################
 
     FilterConfig globalFilter;
@@ -268,10 +268,10 @@ FfsGuiConfig fff::merge(const std::vector<FfsGuiConfig>& guiCfgs)
             .ignoreErrors = std::all_of(guiCfgs.begin(), guiCfgs.end(), [](const FfsGuiConfig& guiCfg) { return guiCfg.mainCfg.ignoreErrors; }),
 
             .autoRetryCount = std::max_element(guiCfgs.begin(), guiCfgs.end(),
-            [](const FfsGuiConfig& lhs, const FfsGuiConfig& rhs) { return lhs.mainCfg.autoRetryCount < rhs.mainCfg.autoRetryCount; })->mainCfg.autoRetryCount,
+                                               [](const FfsGuiConfig& lhs, const FfsGuiConfig& rhs) { return lhs.mainCfg.autoRetryCount < rhs.mainCfg.autoRetryCount; })->mainCfg.autoRetryCount,
 
             .autoRetryDelay = std::max_element(guiCfgs.begin(), guiCfgs.end(),
-            [](const FfsGuiConfig& lhs, const FfsGuiConfig& rhs) { return lhs.mainCfg.autoRetryDelay < rhs.mainCfg.autoRetryDelay; })->mainCfg.autoRetryDelay,
+                                               [](const FfsGuiConfig& lhs, const FfsGuiConfig& rhs) { return lhs.mainCfg.autoRetryDelay < rhs.mainCfg.autoRetryDelay; })->mainCfg.autoRetryDelay,
         }
     };
     cfgOut.mainCfg.additionalPairs.assign(mergedCfgs.begin() + 1, mergedCfgs.end());

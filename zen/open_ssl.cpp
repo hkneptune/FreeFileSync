@@ -17,6 +17,7 @@
 #include <openssl/encoder.h>
 #include <openssl/decoder.h>
 #include <openssl/param_build.h>
+#include <openssl/provider.h>
 
 
 using namespace zen;
@@ -59,11 +60,22 @@ void zen::openSslInit() //https://wiki.openssl.org/index.php/Library_Initializat
 {
     assert(runningOnMainThread());
 
-
     //explicitly init OpenSSL on main thread: seems to initialize atomically! But it still might help to avoid issues:
     //https://www.openssl.org/docs/manmaster/man3/OPENSSL_init_ssl.html
     if (::OPENSSL_init_ssl(OPENSSL_INIT_SSL_DEFAULT | OPENSSL_INIT_NO_LOAD_CONFIG, nullptr) != 1)
         logExtraError(_("Error during process initialization.") + L"\n\n" + formatLastOpenSSLError("OPENSSL_init_ssl"));
+    else
+    {
+#if 0 //legacy providers? ever needed?
+        if (!::OSSL_PROVIDER_load(nullptr /*OSSL_LIB_CTX* libctx*/, "legacy"))
+            logExtraError(_("Error during process initialization.") + L"\n\n" + formatLastOpenSSLError("OSSL_PROVIDER_load(legacy)"));
+
+        if (!::OSSL_PROVIDER_load(nullptr /*OSSL_LIB_CTX* libctx*/, "default"))
+            logExtraError(_("Error during process initialization.") + L"\n\n" + formatLastOpenSSLError("OSSL_PROVIDER_load(default)"));
+
+        //no need for OSSL_PROVIDER_unload()!?
+#endif
+    }
 }
 
 void zen::openSslTearDown() {}

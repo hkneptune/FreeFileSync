@@ -232,7 +232,7 @@ std::string HttpInputStream::readAll(const IoCallback& notifyUnbufferedIO /*thro
         if (notifyUnbufferedIO) notifyUnbufferedIO(bytesRead); //throw X!
         return bytesRead;
     },
-    pimpl_->getBlockSize()); //throw SysError, X
+                                       pimpl_->getBlockSize()); //throw SysError, X
 }
 
 
@@ -512,12 +512,12 @@ bool zen::isValidEmail(const std::string_view email)
     if (!quoted)
         for (const std::string_view comp : splitCpy(local, '.', SplitOnEmpty::allow))
             if (comp.empty() || !std::all_of(comp.begin(), comp.end(), [](const char c)
-        {
-            constexpr std::string_view printable("!#$%&'*+-/=?^_`{|}~");
+            {
+                constexpr std::string_view printable("!#$%&'*+-/=?^_`{|}~");
                 return isAsciiAlpha(c) || isDigit(c) || !isAsciiChar(c) ||
                        contains(printable, c);
             }))
-    return false;
+                return false;
     //---------------------------------------------------------------------
 
     //e.g. jsmith@[192.168.2.1]  jsmith@[IPv6:2001:db8::1]
@@ -529,8 +529,8 @@ bool zen::isValidEmail(const std::string_view email)
 
         for (const std::string_view comp : splitCpy(domain, '.', SplitOnEmpty::allow))
             if (comp.empty() || comp.size() > 63 || //63 ASCII chars max: https://devblogs.microsoft.com/oldnewthing/20120412-00/?p=7873
-            !std::all_of(comp.begin(), comp.end(), [](const char c) { return isAsciiAlpha(c) ||isDigit(c) || !isAsciiChar(c) || c ==  '-'; }))
-        return false;
+                !std::all_of(comp.begin(), comp.end(), [](const char c) { return isAsciiAlpha(c) ||isDigit(c) || !isAsciiChar(c) || c ==  '-'; }))
+                return false;
     }
 
     return true;

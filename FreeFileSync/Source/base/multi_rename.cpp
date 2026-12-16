@@ -19,7 +19,7 @@ std::wstring_view findLongestSubstring(const std::vector<std::wstring_view>& str
         return {};
 
     const std::wstring_view strMin = *std::min_element(strings.begin(), strings.end(),
-    /**/[](const std::wstring_view lhs, const std::wstring_view rhs) { return lhs.size() < rhs.size(); });
+                                                       [](const std::wstring_view lhs, const std::wstring_view rhs) { return lhs.size() < rhs.size(); });
 
     for (size_t sz = strMin.size(); sz > 0; --sz) //iterate over size, descending
         for (size_t i = 0; i + sz <= strMin.size(); ++i)
@@ -81,7 +81,7 @@ std::vector<StringPart> getStringParts(std::vector<std::wstring_view>&& strings)
     else
     {
         if (std::all_of(strings.begin(), strings.end(), [](const std::wstring_view str) { return str.empty(); }))
-        /**/return {};
+            return {};
 
         return {{std::move(strings), {}}};
     }

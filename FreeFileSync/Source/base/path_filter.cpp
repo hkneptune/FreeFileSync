@@ -52,7 +52,7 @@ void NameFilter::parseFilterPhrase(const Zstring& filterPhrase, FilterSet& filte
     };
 
     split2(filterPhraseNorm, [](Zchar c) { return c == FILTER_ITEM_SEPARATOR || c == Zstr('\n'); }, //delimiters
-    [&](ZstringView itemPhrase)
+           [&](ZstringView itemPhrase)
     {
         itemPhrase = trimCpy(itemPhrase);
         if (!itemPhrase.empty())
@@ -204,7 +204,7 @@ bool matchesMaskBegin(const ZstringView relPath, const Zstring& mask)
 bool NameFilter::MaskMatcher::matchesBegin(const ZstringView relPath) const
 {
     return std::any_of(realMasks_.begin(), realMasks_.end(), [&](const Zstring& mask) { return matchesMaskBegin<true  /*haveWildcards*/>(relPath, mask); }) ||
-    /**/   std::any_of(relPaths_ .begin(), relPaths_ .end(), [&](const Zstring& mask) { return matchesMaskBegin<false /*haveWildcards*/>(relPath, mask); });
+           std::any_of(relPaths_ .begin(), relPaths_ .end(), [&](const Zstring& mask) { return matchesMaskBegin<false /*haveWildcards*/>(relPath, mask); });
 }
 
 
@@ -214,8 +214,8 @@ bool NameFilter::MaskMatcher::matches(const ZstringView relPath) const
     assert(!relPath.empty());
 
     if (std::any_of(realMasks_.begin(), realMasks_.end(),
-    /**/[&](const Zstring& mask) { return matchesMask<allowParentMatch>(relPath.data(), relPath.data() + relPath.size(), mask.c_str()); }))
-    /**/return true;
+                    [&](const Zstring& mask) { return matchesMask<allowParentMatch>(relPath.data(), relPath.data() + relPath.size(), mask.c_str()); }))
+        return true;
 
     //perf: for relPaths_ we can go from linear to *constant* time!!! => annihilates https://freefilesync.org/forum/viewtopic.php?t=7768#p26519
 

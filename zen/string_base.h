@@ -678,5 +678,5 @@ struct std::equal_to<zen::Zbase<Char, SP>>
     using is_transparent = void; //enable heterogenous lookup!
 
     template <class String1, class String2>
-    bool operator()(const String1& lhs, const String2& rhs) const { return std::equal_to<>{}(lhs, rhs); }
+    bool operator()(const String1& lhs, const String2& rhs) const { return std::equal_to<> {}(lhs, rhs); }
 };

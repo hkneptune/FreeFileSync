@@ -53,7 +53,7 @@ std::optional<PathComponents> zen::parsePathComponents(const Zstring& itemPath)
         Zstring tmp(itemPath.begin() + strSize("/run/user/"), itemPath.end());
         tmp = beforeFirst(tmp, "/gvfs/", IfNotFoundReturn::none);
         if (!tmp.empty() && std::all_of(tmp.begin(), tmp.end(), [](const char c) { return isDigit(c); }))
-        /**/pc = doParse(6 /*sepCountVolumeRoot*/, false /*rootWithSep*/);
+            pc = doParse(6 /*sepCountVolumeRoot*/, false /*rootWithSep*/);
     }
 
 
@@ -126,7 +126,7 @@ Zstring zen::appendPath(const Zstring& basePath, const Zstring& relPath)
 }
 
 
-/* https://docs.microsoft.com/de-de/windows/desktop/Intl/handling-sorting-in-your-applications
+/* https://learn.microsoft.com/en-us/windows/win32/intl/handling-sorting-in-your-applications
 
     Perf test: compare strings 10 mio times; 64 bit build
     -----------------------------------------------------

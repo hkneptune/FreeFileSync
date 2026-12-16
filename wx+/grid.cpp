@@ -396,9 +396,9 @@ private:
         else
             event.Skip();
 
-    wxMouseEvent motionEvent(wxEVT_MOTION); 
-    motionEvent.SetPosition(event.GetPosition());
-    GetEventHandler()->ProcessEvent(motionEvent); //update mouse hover and tooltip!
+        wxMouseEvent motionEvent(wxEVT_MOTION);
+        motionEvent.SetPosition(event.GetPosition());
+        GetEventHandler()->ProcessEvent(motionEvent); //update mouse hover and tooltip!
         //if (!sendEventToParent(event))
         //   event.Skip();
     }

@@ -209,7 +209,7 @@ HttpSession::Result HttpSession::perform(const std::string& serverRelPath,
     if (readRequest)
     {
         if (std::all_of(extraOptions.begin(), extraOptions.end(), [](const CurlOption& o) { return o.option != CURLOPT_POST; }))
-        /**/setCurlOption({CURLOPT_UPLOAD, 1}); //throw SysError
+            setCurlOption({CURLOPT_UPLOAD, 1}); //throw SysError
         //issues HTTP PUT
 
         setCurlOption({CURLOPT_READDATA, &getBytesToSend}); //throw SysError
@@ -218,11 +218,11 @@ HttpSession::Result HttpSession::perform(const std::string& serverRelPath,
 
         //Contradicting options: CURLOPT_READFUNCTION, CURLOPT_POSTFIELDS:
         if (std::any_of(extraOptions.begin(), extraOptions.end(), [](const CurlOption& o) { return o.option == CURLOPT_POSTFIELDS; }))
-        /**/ throw std::logic_error(std::string(__FILE__) + '[' + numberTo<std::string>(__LINE__) + "] Contract violation!");
+            throw std::logic_error(std::string(__FILE__) + '[' + numberTo<std::string>(__LINE__) + "] Contract violation!");
     }
 
     if (std::any_of(extraOptions.begin(), extraOptions.end(), [](const CurlOption& o) { return o.option == CURLOPT_WRITEFUNCTION || o.option == CURLOPT_READFUNCTION; }))
-    /**/ throw std::logic_error(std::string(__FILE__) + '[' + numberTo<std::string>(__LINE__) + "] Contract violation!"); //Option already used here!
+        throw std::logic_error(std::string(__FILE__) + '[' + numberTo<std::string>(__LINE__) + "] Contract violation!"); //Option already used here!
 
     //---------------------------------------------------
     CurlSlist headers; //"libcurl will not copy the entire list so you must keep it!"

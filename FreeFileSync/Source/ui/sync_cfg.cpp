@@ -124,7 +124,7 @@ bool sanitizeFilter(FilterConfig& filterCfg, const std::vector<AbstractPath>& ba
         const Zchar* itFilterOrig = filterPhrase.begin();
 
         split2(filterPhrase, [](Zchar c) { return c == FILTER_ITEM_SEPARATOR || c == Zstr('\n'); }, //delimiters
-        [&](const ZstringView phrase)
+               [&](const ZstringView phrase)
         {
             const ZstringView phraseTrm = trimCpy(phrase);
             if (!phraseTrm.empty())
@@ -475,7 +475,7 @@ ConfigDialog::ConfigDialog(wxWindow* parent,
     return getDeviceParallelOps(deviceParallelOps, folderPathPhrase);
 }),
 
-setDeviceParallelOps_([this](const Zstring& folderPathPhrase, size_t parallelOps) //setDeviceParallelOps()
+    setDeviceParallelOps_([this](const Zstring& folderPathPhrase, size_t parallelOps) //setDeviceParallelOps()
 {
     assert(selectedPairIndexToShow_ == -1 || makeUnsigned(selectedPairIndexToShow_) < localPairCfg_.size());
     if (selectedPairIndexToShow_ < 0)
@@ -488,25 +488,25 @@ setDeviceParallelOps_([this](const Zstring& folderPathPhrase, size_t parallelOps
         setDeviceParallelOps(globalPairCfg_.miscCfg.deviceParallelOps, folderPathPhrase, parallelOps);
 }),
 
-versioningFolder_(this, *m_panelVersioning, *m_buttonSelectVersioningFolder, *m_bpButtonSelectVersioningAltFolder, *m_versioningFolderPath, versioningFolderLastSelected, sftpKeyFileLastSelected,
-                  nullptr /*staticText*/, nullptr /*dropWindow2*/, nullptr /*droppedPathsFilter*/, getDeviceParallelOps_, setDeviceParallelOps_),
+    versioningFolder_(this, *m_panelVersioning, *m_buttonSelectVersioningFolder, *m_bpButtonSelectVersioningAltFolder, *m_versioningFolderPath, versioningFolderLastSelected, sftpKeyFileLastSelected,
+                      nullptr /*staticText*/, nullptr /*dropWindow2*/, nullptr /*droppedPathsFilter*/, getDeviceParallelOps_, setDeviceParallelOps_),
 
-logFolderSelector_(this, *m_panelLogfile, *m_buttonSelectLogFolder, *m_bpButtonSelectAltLogFolder, *m_logFolderPath, logFolderLastSelected, sftpKeyFileLastSelected,
-                   nullptr /*staticText*/, nullptr /*dropWindow2*/, nullptr /*droppedPathsFilter*/, getDeviceParallelOps_, setDeviceParallelOps_),
+    logFolderSelector_(this, *m_panelLogfile, *m_buttonSelectLogFolder, *m_bpButtonSelectAltLogFolder, *m_logFolderPath, logFolderLastSelected, sftpKeyFileLastSelected,
+                       nullptr /*staticText*/, nullptr /*dropWindow2*/, nullptr /*droppedPathsFilter*/, getDeviceParallelOps_, setDeviceParallelOps_),
 
-globalPairCfgOut_(globalPairCfg),
-localPairCfgOut_(localPairCfg),
-defaultFilterOut_(defaultFilter),
-versioningFolderHistoryOut_(versioningFolderHistory),
-logFolderHistoryOut_(logFolderHistory),
-emailHistoryOut_(emailHistory),
-commandHistoryOut_(commandHistory),
-globalPairCfg_(globalPairCfg),
-localPairCfg_(localPairCfg),
-showNotesPanel_(!globalPairCfg.miscCfg.notes.empty()),
+    globalPairCfgOut_(globalPairCfg),
+    localPairCfgOut_(localPairCfg),
+    defaultFilterOut_(defaultFilter),
+    versioningFolderHistoryOut_(versioningFolderHistory),
+    logFolderHistoryOut_(logFolderHistory),
+    emailHistoryOut_(emailHistory),
+    commandHistoryOut_(commandHistory),
+    globalPairCfg_(globalPairCfg),
+    localPairCfg_(localPairCfg),
+    showNotesPanel_(!globalPairCfg.miscCfg.notes.empty()),
     enableExtraFeatures_(false),
-showMultipleCfgs_(showMultipleCfgs),
-globalLogFolderPhrase_(globalLogFolderPhrase)
+    showMultipleCfgs_(showMultipleCfgs),
+    globalLogFolderPhrase_(globalLogFolderPhrase)
 {
     assert(!AFS::isNullPath(createAbstractPath(globalLogFolderPhrase_)));
 
@@ -969,8 +969,8 @@ FilterConfig ConfigDialog::getFilterConfig() const
         sanitizeFilter(m_textCtrlInclude->GetValue()), sanitizeFilter(m_textCtrlExclude->GetValue()),
         makeUnsigned(m_spinCtrlTimespan->GetValue()),
         enumTimeDescr_.get(),
-                      makeUnsigned(m_spinCtrlMinSize->GetValue()), enumMinSizeDescr_.get(),
-                      makeUnsigned(m_spinCtrlMaxSize->GetValue()), enumMaxSizeDescr_.get()};
+        makeUnsigned(m_spinCtrlMinSize->GetValue()), enumMinSizeDescr_.get(),
+        makeUnsigned(m_spinCtrlMaxSize->GetValue()), enumMaxSizeDescr_.get()};
 }
 
 

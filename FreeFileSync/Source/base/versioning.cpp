@@ -296,9 +296,9 @@ void FileVersioner::revisionFolderImpl(const AbstractPath& folderPath, const Zst
         std::vector<AFS::SymlinkInfo> symlinks;
 
         AFS::traverseFolder(folderPath, //throw FileError
-        [&](const AFS::FileInfo&    fi) { files   .push_back(fi); assert(!files.back().isFollowedSymlink); },
-        [&](const AFS::FolderInfo&  fi) { folders .push_back(fi); },
-        [&](const AFS::SymlinkInfo& si) { symlinks.push_back(si); });
+                            [&](const AFS::FileInfo&    fi) { files   .push_back(fi); assert(!files.back().isFollowedSymlink); },
+                            [&](const AFS::FolderInfo&  fi) { folders .push_back(fi); },
+                            [&](const AFS::SymlinkInfo& si) { symlinks.push_back(si); });
 
         for (const AFS::FileInfo& fileInfo : files)
         {
@@ -479,8 +479,8 @@ void fff::applyVersioningLimit(const std::set<VersioningLimitFolder>& folderLimi
     };
 
     const std::map<DirectoryKey, DirectoryValue> folderBuf = parallelFolderScan(foldersToRead,
-    [&](const PhaseCallback::ErrorInfo& errorInfo) { return callback.reportError(errorInfo); } /*throw X*/,
-    onStatusUpdate /*throw X*/, UI_UPDATE_INTERVAL / 2); //every ~25 ms
+                                                                                [&](const PhaseCallback::ErrorInfo& errorInfo) { return callback.reportError(errorInfo); } /*throw X*/,
+                                                                                onStatusUpdate /*throw X*/, UI_UPDATE_INTERVAL / 2); //every ~25 ms
 
     //--------- group versions per (original) relative path ---------
     std::map<AbstractPath, VersionInfoMap> versionDetails; //versioningFolderPath => <version details>
@@ -543,7 +543,7 @@ void fff::applyVersioningLimit(const std::set<VersioningLimitFolder>& folderLimi
                 if (versions.size() > versionsToKeep)
                 {
                     std::nth_element(versions.begin(), versions.end() - versionsToKeep, versions.end(),
-                    [](const VersionInfo& lhs, const VersionInfo& rhs) { return lhs.versionTime < rhs.versionTime; });
+                                     [](const VersionInfo& lhs, const VersionInfo& rhs) { return lhs.versionTime < rhs.versionTime; });
                     //oldest versions sorted to the front
 
                     for (const VersionInfo& vi : std::span(versions.begin(), versions.end() - versionsToKeep))
@@ -580,31 +580,31 @@ void fff::applyVersioningLimit(const std::set<VersioningLimitFolder>& folderLimi
     for (const auto& [folderPath, itemCount] : folderItemCount)
         if (itemCount == 0)
             parallelWorkload.emplace_back(folderPath, [&deleteEmptyFolderTask](ParallelContext& ctx)
-        {
-            deleteEmptyFolderTask(ctx.itemPath, ctx.acb); //throw ThreadStopRequest
-        });
+            {
+                deleteEmptyFolderTask(ctx.itemPath, ctx.acb); //throw ThreadStopRequest
+            });
 
     for (const auto& [itemPath, isSymlink] : itemsToDelete)
         parallelWorkload.emplace_back(itemPath, [isSymlink, &txtRemoving, &protFolderItemCount, &deleteEmptyFolderTask](ParallelContext& ctx) //throw ThreadStopRequest
-    {
-        const std::wstring errMsg = tryReportingError([&] //throw ThreadStopRequest
         {
-            reportInfo(txtRemoving + AFS::getDisplayPath(ctx.itemPath), ctx.acb); //throw ThreadStopRequest
-            if (isSymlink)
-                AFS::removeSymlinkIfExists(ctx.itemPath); //throw FileError
-            else
-                AFS::removeFileIfExists(ctx.itemPath); //throw FileError
-        }, ctx.acb);
-
-        if (errMsg.empty())
-            if (const std::optional<AbstractPath> parentPath = AFS::getParentPath(ctx.itemPath))
+            const std::wstring errMsg = tryReportingError([&] //throw ThreadStopRequest
             {
-                bool deleteParent = false;
-                protFolderItemCount.access([&](auto& folderItemCount2) { deleteParent = --folderItemCount2[*parentPath] == 0; });
-                if (deleteParent)
-                    deleteEmptyFolderTask(*parentPath, ctx.acb); //throw ThreadStopRequest
-            }
-    });
+                reportInfo(txtRemoving + AFS::getDisplayPath(ctx.itemPath), ctx.acb); //throw ThreadStopRequest
+                if (isSymlink)
+                    AFS::removeSymlinkIfExists(ctx.itemPath); //throw FileError
+                else
+                    AFS::removeFileIfExists(ctx.itemPath); //throw FileError
+            }, ctx.acb);
+
+            if (errMsg.empty())
+                if (const std::optional<AbstractPath> parentPath = AFS::getParentPath(ctx.itemPath))
+                {
+                    bool deleteParent = false;
+                    protFolderItemCount.access([&](auto& folderItemCount2) { deleteParent = --folderItemCount2[*parentPath] == 0; });
+                    if (deleteParent)
+                        deleteEmptyFolderTask(*parentPath, ctx.acb); //throw ThreadStopRequest
+                }
+        });
 
     massParallelExecute(parallelWorkload,
                         Zstr("Versioning Limit"), callback /*throw X*/); //throw X

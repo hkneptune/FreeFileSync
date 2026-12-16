@@ -525,13 +525,13 @@ void massParallelExecute(const std::vector<std::pair<AbstractPath, ParallelWorkI
 
         for (const std::pair<AbstractPath, ParallelWorkItem>* item : wl)
             threadGroup.run([&acb, statusPrio, &itemPath = item->first, &task = item->second]
-        {
-            acb.notifyTaskBegin(statusPrio);
-            ZEN_ON_SCOPE_EXIT(acb.notifyTaskEnd());
+            {
+                acb.notifyTaskBegin(statusPrio);
+                ZEN_ON_SCOPE_EXIT(acb.notifyTaskEnd());
 
-            ParallelContext pctx{itemPath, acb};
-            task(pctx); //throw ThreadStopRequest
-        });
+                ParallelContext pctx{itemPath, acb};
+                task(pctx); //throw ThreadStopRequest
+            });
 
         threadGroup.notifyWhenDone([&acb, &activeDeviceCount] /*noexcept! runs on worker thread!*/
         {

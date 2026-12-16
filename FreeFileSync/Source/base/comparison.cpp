@@ -255,9 +255,9 @@ FolderComparison ComparisonBuffer::execute(const std::vector<std::pair<ResolvedF
     };
 
     folderBuffer_ = parallelFolderScan(foldersToRead,
-    [&](const PhaseCallback::ErrorInfo& errorInfo) { return cb_.reportError(errorInfo); }, //throw X
-    onStatusUpdate, //throw X
-    UI_UPDATE_INTERVAL / 2); //every ~25 ms
+                                       [&](const PhaseCallback::ErrorInfo& errorInfo) { return cb_.reportError(errorInfo); }, //throw X
+                                       onStatusUpdate, //throw X
+                                       UI_UPDATE_INTERVAL / 2); //every ~25 ms
 
     //------------------------------------------------------------------
     const int64_t totalTimeSec = std::chrono::duration_cast<std::chrono::seconds>(scanTime.elapsed()).count();
@@ -861,12 +861,12 @@ void MergeSides::mergeFolders(const FolderContainer& lhs, const FolderContainer&
         FilePair& newItem = output.addFile<SelectSide::left>(fileLeft.first, fileLeft.second);
         checkFailedRead(newItem, conflictMsg ? conflictMsg : errorMsg);
     },
-    [&](const FileData& fileRight, const Zstringc* conflictMsg)
+                 [&](const FileData& fileRight, const Zstringc* conflictMsg)
     {
         FilePair& newItem = output.addFile<SelectSide::right>(fileRight.first, fileRight.second);
         checkFailedRead(newItem, conflictMsg ? conflictMsg : errorMsg);
     },
-    [&](const FileData& fileLeft, const FileData& fileRight)
+                 [&](const FileData& fileLeft, const FileData& fileRight)
     {
         FilePair& newItem = output.addFile(fileLeft.first,
                                            fileLeft.second,
@@ -886,12 +886,12 @@ void MergeSides::mergeFolders(const FolderContainer& lhs, const FolderContainer&
         SymlinkPair& newItem = output.addSymlink<SelectSide::left>(symlinkLeft.first, symlinkLeft.second);
         checkFailedRead(newItem, conflictMsg ? conflictMsg : errorMsg);
     },
-    [&](const SymlinkData& symlinkRight, const Zstringc* conflictMsg)
+                 [&](const SymlinkData& symlinkRight, const Zstringc* conflictMsg)
     {
         SymlinkPair& newItem = output.addSymlink<SelectSide::right>(symlinkRight.first, symlinkRight.second);
         checkFailedRead(newItem, conflictMsg ? conflictMsg : errorMsg);
     },
-    [&](const SymlinkData& symlinkLeft, const SymlinkData& symlinkRight) //both sides
+                 [&](const SymlinkData& symlinkLeft, const SymlinkData& symlinkRight) //both sides
     {
         SymlinkPair& newItem = output.addSymlink(symlinkLeft.first,
                                                  symlinkLeft.second,
@@ -910,13 +910,13 @@ void MergeSides::mergeFolders(const FolderContainer& lhs, const FolderContainer&
         const Zstringc* errorMsgNew = checkFailedRead(newFolder, conflictMsg ? conflictMsg : errorMsg);
         this->fillOneSide<SelectSide::left>(dirLeft.second.second, errorMsgNew, newFolder); //recurse
     },
-    [&](const FolderData& dirRight, const Zstringc* conflictMsg)
+                 [&](const FolderData& dirRight, const Zstringc* conflictMsg)
     {
         FolderPair& newFolder = output.addFolder<SelectSide::right>(dirRight.first, dirRight.second.first);
         const Zstringc* errorMsgNew = checkFailedRead(newFolder, conflictMsg ? conflictMsg : errorMsg);
         this->fillOneSide<SelectSide::right>(dirRight.second.second, errorMsgNew, newFolder); //recurse
     },
-    [&](const FolderData& dirLeft, const FolderData& dirRight)
+                 [&](const FolderData& dirLeft, const FolderData& dirRight)
     {
         FolderPair& newFolder = output.addFolder(dirLeft.first, dirLeft.second.first, dirRight.first, dirRight.second.first);
         const Zstringc* errorMsgNew = checkFailedRead(newFolder, errorMsg);
